@@ -113,6 +113,8 @@ func _show_home() -> void:
 
 func _launch(mode: String) -> void:
 	close()
+	if mode != "Онлайн" and NetworkClient.is_online():
+		NetworkClient.disconnect_from_server()
 	if is_instance_valid(manager):
 		manager.start_mode(mode)
 
@@ -344,13 +346,18 @@ func _show_equipment() -> void:
 func _show_maps() -> void:
 	var column := _show_page("ВЫБОР КАРТЫ","Выбери арену для следующего раунда.")
 	var names := ["Dust Zone","Mirage City","Inferno Streets","Industrial","Winter Base","Urban Strike","Vertical City","Neon Port"]
+	var online_lock := NetworkClient.is_online()
+	if online_lock:
+		var note := Label.new()
+		note.text = "Смена карты отключена во время сетевого матча"
+		column.add_child(note)
 	for i in range(names.size()):
 		var map_index := i
 		_add_button(column,names[i],func():
 			if is_instance_valid(manager):
 				manager.change_map(map_index)
 			close()
-		)
+		,online_lock)
 	_add_button(column,"НАЗАД",_show_home)
 
 func _on_room_list_received(rooms: Array) -> void:
