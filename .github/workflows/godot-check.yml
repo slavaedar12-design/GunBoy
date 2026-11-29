@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
 
+env:
+  GODOT_VERSION: "4.3"
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -32,11 +35,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Godot export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          if [ "$HOME" != "/root" ]; then
+            cp -a /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/
+            mkdir -p ~/.config/godot
+            cp -a /root/.config/godot/. ~/.config/godot/
+          fi
       - name: Export Linux build
         run: |
           mkdir -p build
           godot --headless --editor --path . --quit
-          godot --headless --path . --export-debug "Linux/X11" build/GunBoy.x86_64
+          godot --headless --verbose --path . --export-debug "Linux/X11" build/GunBoy.x86_64
       - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
@@ -51,17 +62,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Prepare Android debug keystore
+      - name: Setup Godot and Android export templates
         run: |
-          mkdir -p /root/.android
-          if [ ! -f /root/.android/debug.keystore ]; then
-            keytool -genkeypair -v -keystore /root/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          mkdir -p ~/.local/share/godot/export_templates ~/.config
+          if [ "$HOME" != "/root" ]; then
+            cp -a /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/
+            mkdir -p ~/.config/godot
+            cp -a /root/.config/godot/. ~/.config/godot/
           fi
       - name: Export Android APK
         run: |
           mkdir -p build
           godot --headless --editor --path . --quit
-          godot --headless --path . --export-debug "Android" build/GunBoy.apk
+          godot --headless --verbose --path . --export-debug "Android" build/GunBoy.apk
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
