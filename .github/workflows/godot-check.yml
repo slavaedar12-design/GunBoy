@@ -23,9 +23,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Import resources and parse scripts
-        run: godot --headless --editor --path . --quit
+        run: |
+          godot --headless --editor --path . --quit > /tmp/godot-import.log 2>&1 || { cat /tmp/godot-import.log; exit 1; }
+          cat /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-import.log; then exit 1; fi
       - name: Headless startup smoke test
-        run: godot --headless --path . --quit-after 5
+        run: |
+          godot --headless --path . --quit-after 5 > /tmp/godot-runtime.log 2>&1 || { cat /tmp/godot-runtime.log; exit 1; }
+          cat /tmp/godot-runtime.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-runtime.log; then exit 1; fi
+      - name: Validate dedicated server project
+        run: |
+          godot --headless --editor --path server --quit > /tmp/godot-server.log 2>&1 || { cat /tmp/godot-server.log; exit 1; }
+          cat /tmp/godot-server.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-server.log; then exit 1; fi
+
+  build-server:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build dedicated server container
+        run: docker build -t gunboy-server ./server
 
   build-linux:
     needs: validate
@@ -83,7 +103,7 @@ jobs:
 
   publish-release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux, build-android]
+    needs: [build-server, build-linux, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download Linux artifact
