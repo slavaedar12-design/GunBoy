@@ -1,15 +1,41 @@
 extends Node3D
-
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const BOT_SCRIPT = preload("res://scripts/bot.gd")
+var player: CharacterBody3D
 var score := 0
+var kills := 0
+var match_time := 300.0
+var game_mode := "Тренировка"
 var hud: Label
+var status_label: Label
+var bot_count := 6
+var round_over := false
 
 func _ready() -> void:
+	add_to_group("game_manager")
+	randomize()
 	_build_environment()
 	_build_arena()
 	_spawn_player()
 	_spawn_bots()
 	_build_hud()
+
+func _process(delta: float) -> void:
+	if game_mode != "Тренировка" and not round_over:
+		match_time = maxf(0.0, match_time - delta)
+		if match_time <= 0.0:
+			round_over = true
+			status_label.text = "ВРЕМЯ ВЫШЛО — F5: новый раунд"
+	_update_hud()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_F1: start_mode("Тренировка")
+			KEY_F2: start_mode("Бой насмерть")
+			KEY_F3: start_mode("Командный бой")
+			KEY_F5: restart_round()
+			KEY_M: _build_arena_variant()
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -47,38 +73,93 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBo
 	return body
 
 func _build_arena() -> void:
-	_box(self, Vector3(0, -0.5, 0), Vector3(42, 1, 42), Color(0.19, 0.23, 0.27))
-	_box(self, Vector3(0, 2, -21), Vector3(42, 4, 1), Color(0.27, 0.31, 0.36))
-	_box(self, Vector3(0, 2, 21), Vector3(42, 4, 1), Color(0.27, 0.31, 0.36))
-	_box(self, Vector3(-21, 2, 0), Vector3(1, 4, 42), Color(0.27, 0.31, 0.36))
-	_box(self, Vector3(21, 2, 0), Vector3(1, 4, 42), Color(0.27, 0.31, 0.36))
-	for p in [Vector3(-8, 1, -7), Vector3(7, 1, -5), Vector3(-7, 1, 8), Vector3(8, 1, 8), Vector3(0, 1, 0)]:
-		_box(self, p, Vector3(3, 2, 3), Color(0.35, 0.39, 0.43))
+	for child in get_children():
+		if child.is_in_group("arena_piece"):
+			child.queue_free()
+	_box(self, Vector3(0, -0.5, 0), Vector3(44, 1, 44), Color(0.16, 0.20, 0.23)).add_to_group("arena_piece")
+	_box(self, Vector3(0, 2, -22), Vector3(44, 4, 1), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
+	_box(self, Vector3(0, 2, 22), Vector3(44, 4, 1), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
+	_box(self, Vector3(-22, 2, 0), Vector3(1, 4, 44), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
+	_box(self, Vector3(22, 2, 0), Vector3(1, 4, 44), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
+	for p in [Vector3(-10, 1, -8), Vector3(9, 1, -8), Vector3(-9, 1, 9), Vector3(10, 1, 9), Vector3(0, 1, 0), Vector3(0, 1, -14), Vector3(0, 1, 14)]:
+		_box(self, p, Vector3(3.2, 2, 3.2), Color(0.34, 0.39, 0.43)).add_to_group("arena_piece")
+
+func _build_arena_variant() -> void:
+	for child in get_children():
+		if child.is_in_group("arena_piece"):
+			child.queue_free()
+	await get_tree().process_frame
+	_box(self, Vector3(0, -0.5, 0), Vector3(44, 1, 44), Color(0.17, 0.21, 0.23)).add_to_group("arena_piece")
+	for p in [Vector3(-13, 1, -12), Vector3(13, 1, -12), Vector3(-13, 1, 12), Vector3(13, 1, 12), Vector3(-5, 1, 0), Vector3(5, 1, 0), Vector3(0, 1, -7), Vector3(0, 1, 7)]:
+		_box(self, p, Vector3(3, 2, 5), Color(0.38, 0.34, 0.28)).add_to_group("arena_piece")
 
 func _spawn_player() -> void:
-	var player := CharacterBody3D.new()
+	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 1, 15)
+	player.position = Vector3(0, 1, 16)
 	add_child(player)
 
 func _spawn_bots() -> void:
-	for i in range(5):
-		var bot := CharacterBody3D.new()
-		bot.name = "Bot_%d" % i
-		bot.set_script(preload("res://scripts/bot.gd"))
-		bot.position = Vector3(-12 + i * 6, 1, -10 + (i % 2) * 5)
-		add_child(bot)
+	for i in range(bot_count):
+		_spawn_bot(i)
+
+func _spawn_bot(index: int) -> void:
+	var bot := CharacterBody3D.new()
+	bot.name = "Bot_%d" % index
+	bot.set_script(BOT_SCRIPT)
+	bot.position = Vector3(-15 + (index % 4) * 10, 1, -12 + int(index / 4) * 8)
+	add_child(bot)
+
+func register_kill() -> void:
+	kills += 1
+	score += 100
+	if game_mode == "Бой насмерть" and kills >= 20:
+		round_over = true
+		status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
+	elif game_mode == "Командный бой" and kills >= 30:
+		round_over = true
+		status_label.text = "ПОБЕДА КОМАНДЫ! — F5: новый раунд"
+
+func register_player_death() -> void:
+	if game_mode == "Тренировка":
+		return
+	status_label.text = "ТЫ УСТРАНЁН — возрождение через 3 секунды"
+	await get_tree().create_timer(3.0).timeout
+	if is_instance_valid(player) and not round_over:
+		player.respawn()
+
+func start_mode(mode: String) -> void:
+	game_mode = mode
+	restart_round()
+
+func restart_round() -> void:
+	kills = 0
+	score = 0
+	match_time = 300.0
+	round_over = false
+	for node in get_tree().get_nodes_in_group("bots"):
+		node.queue_free()
+	if is_instance_valid(player):
+		player.respawn()
+	for i in range(bot_count):
+		_spawn_bot(i)
+	if is_instance_valid(status_label):
+		status_label.text = "РЕЖИМ: %s" % game_mode
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	hud = Label.new()
-	hud.text = "GUNBOY  |  TRAINING ARENA\nWASD — движение   ЛКМ — огонь   R — перезарядка   Esc — курсор"
 	hud.position = Vector2(22, 18)
-	hud.add_theme_font_size_override("font_size", 18)
-	hud.add_theme_color_override("font_color", Color(0.9, 0.95, 1))
+	hud.add_theme_font_size_override("font_size", 17)
+	hud.add_theme_color_override("font_color", Color(0.92, 0.96, 1))
 	layer.add_child(hud)
+	status_label = Label.new()
+	status_label.position = Vector2(22, 145)
+	status_label.add_theme_font_size_override("font_size", 16)
+	status_label.add_theme_color_override("font_color", Color(0.5, 0.9, 1))
+	layer.add_child(status_label)
 	var cross := Label.new()
 	cross.text = "+"
 	cross.set_anchors_preset(Control.PRESET_CENTER)
@@ -86,3 +167,11 @@ func _build_hud() -> void:
 	cross.add_theme_font_size_override("font_size", 32)
 	cross.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(cross)
+	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Командный бой | F5 Перезапуск | M Другая карта"
+	_update_hud()
+
+func _update_hud() -> void:
+	if not is_instance_valid(hud) or not is_instance_valid(player):
+		return
+	var time_text := "∞" if game_mode == "Тренировка" else "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
+	hud.text = "GUNBOY  •  %s  •  %s\nФраги: %d   Очки: %d   Здоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, kills, score, player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
