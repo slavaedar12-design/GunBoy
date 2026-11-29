@@ -407,7 +407,7 @@ func _show_friends() -> void:
 	invite_button.text = "СКОПИРОВАТЬ КОД КОМНАТЫ"
 	invite_button.disabled = not NetworkClient.in_room
 	invite_button.pressed.connect(func():
-		var invite_code := str(NetworkClient.room_info.get("id",""))
+		var invite_code := str(NetworkClient.room_info["id"] if NetworkClient.room_info.has("id") else "")
 		DisplayServer.clipboard_set("GunBoy • %s • сервер: %s:2456" % [invite_code,online_address_input.text if is_instance_valid(online_address_input) else "IP сервера"])
 		message = "Приглашение скопировано"
 	)
