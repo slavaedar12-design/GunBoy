@@ -23,6 +23,15 @@ func connect_and_create(address: String, port: int, nickname: String) -> void:
 		return
 	_connect(address,port)
 
+func connect_and_join(address: String, port: int, room_id: String, nickname: String) -> void:
+	pending_action = "join"
+	pending_nickname = nickname
+	pending_room_name = room_id
+	if is_online():
+		rpc_id(1,"server_join_room",room_id,pending_nickname)
+		return
+	_connect(address,port)
+
 func connect_and_quick_match(address: String, port: int, nickname: String) -> void:
 	pending_action = "quick"
 	pending_nickname = nickname
@@ -52,6 +61,8 @@ func _on_connected() -> void:
 		rpc_id(1,"server_create_room",pending_room_name,pending_nickname)
 	elif pending_action == "quick":
 		rpc_id(1,"server_quick_match",pending_nickname)
+	elif pending_action == "join":
+		rpc_id(1,"server_join_room",pending_room_name,pending_nickname)
 
 func _on_connection_failed() -> void:
 	in_room = false

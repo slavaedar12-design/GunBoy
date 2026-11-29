@@ -6,6 +6,7 @@ var backdrop: ColorRect
 var center: CenterContainer
 var panel: PanelContainer
 var message := ""
+var online_status: Label
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,6 +19,10 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	_show_home()
+	if not NetworkClient.room_joined.is_connected(_on_room_joined):
+		NetworkClient.room_joined.connect(_on_room_joined)
+	if not NetworkClient.status_changed.is_connected(_on_network_status):
+		NetworkClient.status_changed.connect(_on_network_status)
 
 func open() -> void:
 	visible = true
@@ -77,6 +82,7 @@ func _show_home() -> void:
 	_add_button(column, "КОМАНДНЫЙ БОЙ", func(): _launch("Командный бой"))
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — АТАКА", func(): _launch("Закладка бомбы"))
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — ЗАЩИТА", func(): _launch("Защита бомбы"))
+	_add_button(column, "СЕТЕВАЯ ИГРА", _show_online)
 	_add_button(column, "АРСЕНАЛ И МАГАЗИН", _show_armory)
 	_add_button(column, "ИНВЕНТАРЬ И СКИНЫ", _show_inventory)
 	_add_button(column, "ОТКРЫТЬ КЕЙС — 700 КРЕДИТОВ", _open_case)
@@ -168,3 +174,52 @@ func _show_settings() -> void:
 		_show_settings()
 	)
 	_add_button(column, "НАЗАД", _show_home)
+
+func _show_online() -> void:
+	var column := _show_page("СЕТЕВАЯ ИГРА", "Реальный ENet-мультиплеер. Введи IP выделенного сервера и UDP-порт 2456.")
+	var address := LineEdit.new()
+	address.placeholder_text = "IP сервера (например 127.0.0.1)"
+	address.text = "127.0.0.1"
+	column.add_child(address)
+	var port := LineEdit.new()
+	port.text = "2456"
+	port.placeholder_text = "UDP порт"
+	column.add_child(port)
+	var nickname := LineEdit.new()
+	nickname.text = ProfileData.nickname
+	nickname.placeholder_text = "Никнейм"
+	column.add_child(nickname)
+	var room_id := LineEdit.new()
+	room_id.placeholder_text = "Код комнаты для подключения"
+	column.add_child(room_id)
+	online_status = Label.new()
+	online_status.text = "Статус: не подключено"
+	online_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(online_status)
+	_add_button(column,"СОЗДАТЬ КОМНАТУ",func():
+		ProfileData.nickname = nickname.text
+		ProfileData.save_profile()
+		NetworkClient.connect_and_create(address.text,int(port.text),nickname.text)
+	)
+	_add_button(column,"БЫСТРЫЙ ПОИСК МАТЧА",func():
+		ProfileData.nickname = nickname.text
+		ProfileData.save_profile()
+		NetworkClient.connect_and_quick_match(address.text,int(port.text),nickname.text)
+	)
+	_add_button(column,"ПОДКЛЮЧИТЬСЯ ПО КОДУ",func():
+		ProfileData.nickname = nickname.text
+		ProfileData.save_profile()
+		NetworkClient.connect_and_join(address.text,int(port.text),room_id.text,nickname.text)
+	)
+	_add_button(column,"ОТКЛЮЧИТЬСЯ",func(): NetworkClient.disconnect_from_server())
+	_add_button(column,"НАЗАД",_show_home)
+
+func _on_network_status(value: String) -> void:
+	if is_instance_valid(online_status):
+		online_status.text = value
+
+func _on_room_joined(info: Dictionary) -> void:
+	message = "Комната: %s • код: %s" % [str(info.get("name","GunBoy")),str(info.get("id",""))]
+	if is_instance_valid(manager):
+		close()
+		manager.start_mode("Онлайн")
