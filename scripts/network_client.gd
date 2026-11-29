@@ -22,6 +22,7 @@ func connect_and_create(address: String, port: int, nickname: String, match_mode
 	pending_nickname = nickname
 	pending_mode = match_mode
 	if is_online():
+		in_room = false
 		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode)
 		return
 	_connect(address,port)
@@ -31,6 +32,7 @@ func connect_and_join(address: String, port: int, room_id: String, nickname: Str
 	pending_nickname = nickname
 	pending_room_name = room_id
 	if is_online():
+		in_room = false
 		rpc_id(1,"server_join_room",room_id,pending_nickname)
 		return
 	_connect(address,port)
@@ -40,6 +42,7 @@ func connect_and_quick_match(address: String, port: int, nickname: String, match
 	pending_nickname = nickname
 	pending_mode = match_mode
 	if is_online():
+		in_room = false
 		rpc_id(1,"server_quick_match",pending_nickname,pending_mode)
 		return
 	_connect(address,port)
