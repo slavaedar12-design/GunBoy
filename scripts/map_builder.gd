@@ -1,7 +1,8 @@
 extends Node3D
 
 @export var map_id := 0
-var map_name := "Старый квартал"
+var map_name := "Dust Zone"
+var material_cache: Dictionary = {}
 
 const PALETTES := [
 	{"name":"Dust Zone","ground":Color(0.43,0.32,0.21),"wall":Color(0.62,0.47,0.30),"cover":Color(0.49,0.36,0.24),"accent":Color(0.82,0.66,0.38)},
@@ -18,14 +19,29 @@ func _ready() -> void:
 	_build()
 
 func _material(color: Color, metallic: float = 0.0, glow: bool = false) -> StandardMaterial3D:
+	var key := "%s_%s_%s" % [color.to_html(),str(metallic),str(glow)]
+	if material_cache.has(key):
+		return material_cache[key]
 	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.72 if metallic < 0.2 else 0.32
+	material.albedo_color = color.lightened(0.18)
+	material.roughness = 0.78 if metallic < 0.2 else 0.34
 	material.metallic = metallic
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.055
+	noise.fractal_octaves = 3
+	noise.seed = absi(hash(key))
+	var texture := NoiseTexture2D.new()
+	texture.width = 128
+	texture.height = 128
+	texture.seamless = true
+	texture.noise = noise
+	material.albedo_texture = texture
+	material.uv1_scale = Vector3(3.0,3.0,3.0)
 	if glow:
 		material.emission_enabled = true
 		material.emission = color
 		material.emission_energy_multiplier = 1.8
+	material_cache[key] = material
 	return material
 
 func _box(pos: Vector3, size: Vector3, color: Color, metallic: float = 0.0, glow: bool = false, rotation: Vector3 = Vector3.ZERO) -> StaticBody3D:
