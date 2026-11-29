@@ -21,7 +21,7 @@ func _ready() -> void:
 func _material(color: Color, metallic: float = 0.0, glow: bool = false) -> StandardMaterial3D:
 	var key := "%s_%s_%s" % [color.to_html(),str(metallic),str(glow)]
 	if material_cache.has(key):
-		return material_cache[key]
+		return material_cache[key] as StandardMaterial3D
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color.lightened(0.18)
 	material.roughness = 0.78 if metallic < 0.2 else 0.34
@@ -29,7 +29,7 @@ func _material(color: Color, metallic: float = 0.0, glow: bool = false) -> Stand
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.055
 	noise.fractal_octaves = 3
-	noise.seed = absi(hash(key))
+	noise.seed = abs(hash(key))
 	var texture := NoiseTexture2D.new()
 	texture.width = 128
 	texture.height = 128
