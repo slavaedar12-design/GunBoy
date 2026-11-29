@@ -4,4 +4,4 @@
 
 [node name="Dustline" type="Node3D"]
 script = ExtResource("1")
-map_id = 2
+map_id = 0
