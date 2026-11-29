@@ -52,10 +52,10 @@ func _process(delta: float) -> void:
 func _now() -> float:
 	return float(Time.get_ticks_msec()) / 1000.0
 
-func _create_room_for(peer_id: int, room_name: String, nickname: String) -> void:
+func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String) -> void:
 	var room_id := "GB-%04d" % next_room_number
 	next_room_number += 1
-	rooms[room_id] = {"id":room_id,"name":room_name,"players":[],"started":false,"created":_now()}
+	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"created":_now()}
 	_join_room(peer_id,room_id,nickname)
 
 func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
@@ -63,7 +63,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
 		rpc_id(peer_id,"client_server_message","Комната не найдена")
 		return
 	var room: Dictionary = rooms[room_id]
-	if room.players.size() >= MAX_ROOM_SIZE:
+	if room.players.size() >= _room_capacity(room):
 		rpc_id(peer_id,"client_server_message","Комната заполнена")
 		return
 	if players.has(peer_id):
@@ -83,7 +83,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
 		"last_shot":0.0
 	}
 	room.players.append(peer_id)
-	if room.players.size() >= 2:
+	if room.players.size() >= _required_players(room):
 		room.started = true
 		_assign_teams(room)
 	_broadcast_room_info(room_id)
@@ -109,7 +109,7 @@ func _room_snapshot(room: Dictionary) -> Dictionary:
 		if players.has(peer_id):
 			var p: Dictionary = players[peer_id]
 			members.append({"id":peer_id,"nickname":p.nickname,"team":p.team,"kills":p.kills})
-	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"players":members}
+	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"mode":room.mode,"players":members}
 
 func _leave_peer(peer_id: int) -> void:
 	if not players.has(peer_id):
@@ -121,7 +121,7 @@ func _leave_peer(peer_id: int) -> void:
 		if rooms[room_id].players.is_empty():
 			rooms.erase(room_id)
 		else:
-			rooms[room_id].started = rooms[room_id].players.size() >= 2
+			rooms[room_id].started = rooms[room_id].players.size() >= _required_players(rooms[room_id])
 			_broadcast_room_info(room_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -156,7 +156,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 	var room: Dictionary = rooms[room_id]
 	for peer_id in room.players:
 		var player_data: Dictionary = players[peer_id]
-		rpc_id(peer_id,"client_match_result",{"winner":winner,"room_id":room_id,"kills":player_data.kills})
+		rpc_id(peer_id,"client_match_result",{"winner":winner,"room_id":room_id,"mode":room.mode,"kills":player_data.kills})
 		player_data.kills = 0
 		player_data.health = 100
 		players[peer_id] = player_data
@@ -164,22 +164,23 @@ func _finish_match(room_id: String, winner: String) -> void:
 	_broadcast_room_info(room_id)
 
 @rpc("any_peer","call_remote","reliable")
-func server_create_room(room_name: String, nickname: String) -> void:
+func server_create_room(room_name: String, nickname: String, mode: String) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
-	_create_room_for(peer_id,room_name.substr(0,28),nickname)
+	_create_room_for(peer_id,room_name.substr(0,28),nickname,mode)
 
 @rpc("any_peer","call_remote","reliable")
 func server_join_room(room_id: String, nickname: String) -> void:
 	_join_room(multiplayer.get_remote_sender_id(),room_id,nickname)
 
 @rpc("any_peer","call_remote","reliable")
-func server_quick_match(nickname: String) -> void:
+func server_quick_match(nickname: String, mode: String) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	for room_id in rooms:
-		if rooms[room_id].players.size() < MAX_ROOM_SIZE and not rooms[room_id].started:
+		var room: Dictionary = rooms[room_id]
+		if str(room.mode) == mode and room.players.size() < _room_capacity(room) and not room.started:
 			_join_room(peer_id,room_id,nickname)
 			return
-	_create_room_for(peer_id,"Quick Match",nickname)
+	_create_room_for(peer_id,"Quick Match",nickname,mode)
 
 @rpc("any_peer","call_remote","reliable")
 func server_leave_room() -> void:
@@ -246,7 +247,8 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 			victim.position = Vector3(randf_range(-4,4),0,12 if victim.team == "blue" else -12)
 			players[shooter_id] = shooter
 			players[best_target] = victim
-			if shooter.kills >= MATCH_FRAG_LIMIT:
+			var frag_limit := 10 if str(rooms[room_id].mode) == "Дуэль 1 на 1" else MATCH_FRAG_LIMIT
+			if shooter.kills >= frag_limit:
 				_finish_match(room_id,shooter.team)
 
 @rpc("authority","call_remote","reliable")
@@ -264,3 +266,9 @@ func client_match_result(_result: Dictionary) -> void:
 @rpc("authority","call_remote","reliable")
 func client_server_message(_message: String) -> void:
 	pass
+
+func _room_capacity(room: Dictionary) -> int:
+	return 2 if str(room.get("mode","")) == "Дуэль 1 на 1" else MAX_ROOM_SIZE
+
+func _required_players(room: Dictionary) -> int:
+	return 2 if str(room.get("mode","")) == "Дуэль 1 на 1" else MAX_ROOM_SIZE

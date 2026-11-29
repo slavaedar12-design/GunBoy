@@ -29,6 +29,7 @@ var bomb_position := Vector3.ZERO
 var bomb_visual: MeshInstance3D
 var remote_avatars: Dictionary = {}
 var online_room_id := ""
+var online_mode := "Обычный 5v5"
 var network_kills := 0
 var network_deaths := 0
 
@@ -320,6 +321,7 @@ func restart_round() -> void:
 
 func _on_network_room_joined(info: Dictionary) -> void:
 	online_room_id = str(info.get("id",""))
+	online_mode = str(info.get("mode","Обычный 5v5"))
 	if is_instance_valid(status_label):
 		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
 
@@ -362,7 +364,7 @@ func _on_network_match_result(result: Dictionary) -> void:
 	round_over = true
 	var won := str(result.get("winner","")) == str(player.get("team"))
 	var match_kills := int(result.get("kills",kills))
-	ProfileData.finish_match(won,"Онлайн",match_kills)
+	ProfileData.finish_match(won,online_mode,match_kills)
 	status_label.text = "ОНЛАЙН-МАТЧ ЗАВЕРШЁН — победитель: %s" % str(result.get("winner","?"))
 
 func _build_menu() -> void:

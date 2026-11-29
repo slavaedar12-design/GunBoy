@@ -11,15 +11,17 @@ var room_info: Dictionary = {}
 var pending_action := ""
 var pending_nickname := "Player"
 var pending_room_name := "GunBoy Room"
+var pending_mode := "Обычный 5v5"
 
 func is_online() -> bool:
 	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and in_room
 
-func connect_and_create(address: String, port: int, nickname: String) -> void:
+func connect_and_create(address: String, port: int, nickname: String, match_mode: String = "Обычный 5v5") -> void:
 	pending_action = "create"
 	pending_nickname = nickname
+	pending_mode = match_mode
 	if is_online():
-		rpc_id(1,"server_create_room",pending_room_name,pending_nickname)
+		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode)
 		return
 	_connect(address,port)
 
@@ -32,11 +34,12 @@ func connect_and_join(address: String, port: int, room_id: String, nickname: Str
 		return
 	_connect(address,port)
 
-func connect_and_quick_match(address: String, port: int, nickname: String) -> void:
+func connect_and_quick_match(address: String, port: int, nickname: String, match_mode: String = "Обычный 5v5") -> void:
 	pending_action = "quick"
 	pending_nickname = nickname
+	pending_mode = match_mode
 	if is_online():
-		rpc_id(1,"server_quick_match",pending_nickname)
+		rpc_id(1,"server_quick_match",pending_nickname,pending_mode)
 		return
 	_connect(address,port)
 
@@ -58,9 +61,9 @@ func _connect(address: String, port: int) -> void:
 func _on_connected() -> void:
 	status_changed.emit("Соединение установлено. Запрос комнаты...")
 	if pending_action == "create":
-		rpc_id(1,"server_create_room",pending_room_name,pending_nickname)
+		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode)
 	elif pending_action == "quick":
-		rpc_id(1,"server_quick_match",pending_nickname)
+		rpc_id(1,"server_quick_match",pending_nickname,pending_mode)
 	elif pending_action == "join":
 		rpc_id(1,"server_join_room",pending_room_name,pending_nickname)
 
@@ -88,7 +91,7 @@ func send_shot(origin: Vector3, direction: Vector3, weapon_id: String) -> void:
 		rpc_id(1,"server_submit_shot",origin,direction,weapon_id)
 
 @rpc("any_peer","call_remote","reliable")
-func server_create_room(_room_name: String, _nickname: String) -> void:
+func server_create_room(_room_name: String, _nickname: String, _mode: String) -> void:
 	pass
 
 @rpc("any_peer","call_remote","reliable")
@@ -96,7 +99,7 @@ func server_join_room(_room_id: String, _nickname: String) -> void:
 	pass
 
 @rpc("any_peer","call_remote","reliable")
-func server_quick_match(_nickname: String) -> void:
+func server_quick_match(_nickname: String, _mode: String) -> void:
 	pass
 
 @rpc("any_peer","call_remote","reliable")

@@ -7,6 +7,7 @@ var center: CenterContainer
 var panel: PanelContainer
 var message := ""
 var online_status: Label
+var online_mode_select: OptionButton
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -204,6 +205,10 @@ func _show_online() -> void:
 	nickname.text = ProfileData.nickname
 	nickname.placeholder_text = "Никнейм"
 	column.add_child(nickname)
+	online_mode_select = OptionButton.new()
+	for mode_name in ["Обычный 5v5","Соревновательный 5v5","Дуэль 1 на 1"]:
+		online_mode_select.add_item(mode_name)
+	column.add_child(online_mode_select)
 	var room_id := LineEdit.new()
 	room_id.placeholder_text = "Код комнаты для подключения"
 	column.add_child(room_id)
@@ -214,12 +219,12 @@ func _show_online() -> void:
 	_add_button(column,"СОЗДАТЬ КОМНАТУ",func():
 		ProfileData.nickname = nickname.text
 		ProfileData.save_profile()
-		NetworkClient.connect_and_create(address.text,int(port.text),nickname.text)
+		NetworkClient.connect_and_create(address.text,int(port.text),nickname.text,online_mode_select.get_item_text(online_mode_select.selected))
 	)
 	_add_button(column,"БЫСТРЫЙ ПОИСК МАТЧА",func():
 		ProfileData.nickname = nickname.text
 		ProfileData.save_profile()
-		NetworkClient.connect_and_quick_match(address.text,int(port.text),nickname.text)
+		NetworkClient.connect_and_quick_match(address.text,int(port.text),nickname.text,online_mode_select.get_item_text(online_mode_select.selected))
 	)
 	_add_button(column,"ПОДКЛЮЧИТЬСЯ ПО КОДУ",func():
 		ProfileData.nickname = nickname.text
