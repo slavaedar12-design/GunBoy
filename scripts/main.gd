@@ -75,10 +75,11 @@ func _process(delta: float) -> void:
 				won = true
 			ProfileData.finish_match(won,game_mode,kills)
 			status_label.text = "ВРЕМЯ ВЫШЛО — %s — F5: новый раунд" % ("ПОБЕДА" if won else "ПОРАЖЕНИЕ")
-	pickup_timer -= delta
-	if pickup_timer <= 0.0:
-		pickup_timer = 18.0
-		_spawn_pickup()
+	if game_mode != "Онлайн":
+		pickup_timer -= delta
+		if pickup_timer <= 0.0:
+			pickup_timer = 18.0
+			_spawn_pickup()
 	if is_instance_valid(scoreboard_panel) and scoreboard_panel.visible:
 		scoreboard_refresh_timer -= delta
 		if scoreboard_refresh_timer <= 0.0:
@@ -358,6 +359,8 @@ func register_player_death() -> void:
 func start_mode(mode: String) -> void:
 	if mode != "Онлайн" and NetworkClient.is_online():
 		NetworkClient.disconnect_from_server()
+	if mode == "Онлайн" and map_index != 0:
+		_load_map(0)
 	game_mode = mode
 	match mode:
 		"Онлайн", "Свободная тренировка": bot_count = 0
@@ -370,10 +373,10 @@ func start_mode(mode: String) -> void:
 			player.set("team","red")
 		elif mode != "Онлайн":
 			player.set("team","blue")
-	restart_round()
+	restart_round(mode == "Онлайн")
 
-func restart_round() -> void:
-	if NetworkClient.is_online() and game_mode == "Онлайн":
+func restart_round(force_online_start: bool = false) -> void:
+	if NetworkClient.is_online() and game_mode == "Онлайн" and not force_online_start:
 		if is_instance_valid(status_label):
 			status_label.text = "ОНЛАЙН: раунд управляется сервером"
 		return
@@ -394,7 +397,8 @@ func restart_round() -> void:
 		player.respawn()
 	for i in range(bot_count):
 		_spawn_bot(i)
-	_spawn_pickups()
+	if game_mode != "Онлайн":
+		_spawn_pickups()
 	if is_instance_valid(status_label):
 		status_label.text = "ОНЛАЙН: %s" % online_room_id if game_mode == "Онлайн" else "РЕЖИМ: %s" % game_mode
 
