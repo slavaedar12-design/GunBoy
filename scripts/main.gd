@@ -136,6 +136,14 @@ func apply_quality_settings() -> void:
 func _build_arena() -> void:
 	_load_map(0)
 
+func change_map(index: int) -> void:
+	_load_map(clampi(index,0,MAP_SCENES.size()-1))
+	if is_instance_valid(player):
+		player.respawn()
+	for node in get_tree().get_nodes_in_group("bots"):
+		node.queue_free()
+	_spawn_bots()
+
 func _build_arena_variant() -> void:
 	_load_map((map_index + 1) % MAP_SCENES.size())
 	if is_instance_valid(player):

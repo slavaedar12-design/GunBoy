@@ -91,6 +91,7 @@ func _show_home() -> void:
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — АТАКА", func(): _launch("Закладка бомбы"))
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — ЗАЩИТА", func(): _launch("Защита бомбы"))
 	_add_button(column, "СЕТЕВАЯ ИГРА", _show_online)
+	_add_button(column, "ВЫБРАТЬ КАРТУ", _show_maps)
 	_add_button(column, "АРСЕНАЛ И МАГАЗИН", _show_armory)
 	_add_button(column, "ЭКИПИРОВКА И ЭКОНОМИКА", _show_equipment)
 	_add_button(column, "ИНВЕНТАРЬ И СКИНЫ", _show_inventory)
@@ -305,4 +306,16 @@ func _show_equipment() -> void:
 		var note := Label.new()
 		note.text = message
 		column.add_child(note)
+	_add_button(column,"НАЗАД",_show_home)
+
+func _show_maps() -> void:
+	var column := _show_page("ВЫБОР КАРТЫ","Выбери арену для следующего раунда.")
+	var names := ["Dust Zone","Mirage City","Inferno Streets","Industrial","Winter Base","Urban Strike"]
+	for i in range(names.size()):
+		var map_index := i
+		_add_button(column,names[i],func():
+			if is_instance_valid(manager):
+				manager.change_map(map_index)
+			close()
+		)
 	_add_button(column,"НАЗАД",_show_home)
