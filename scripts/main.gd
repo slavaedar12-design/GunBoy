@@ -279,6 +279,12 @@ func register_player_death() -> void:
 	if game_mode == "Командный бой":
 		team_scores["red"] += 1
 		_check_team_score()
+	elif game_mode == "Дуэль 1 на 1":
+		team_scores["red"] += 1
+		if int(team_scores["red"]) >= 10:
+			round_over = true
+			ProfileData.finish_match(false,game_mode,kills)
+			status_label.text = "ПОРАЖЕНИЕ В ДУЭЛИ — F5: новый матч"
 	if ["Тренировка","Свободная тренировка","Тренировка стрельбы"].has(game_mode):
 		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
 		await get_tree().create_timer(1.5).timeout

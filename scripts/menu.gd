@@ -85,6 +85,7 @@ func _show_home() -> void:
 	_add_button(column, "ТРЕНИРОВКА СТРЕЛЬБЫ", func(): _launch("Тренировка стрельбы"))
 	_add_button(column, "ДУЭЛЬ 1 НА 1 С БОТОМ", func(): _launch("Дуэль 1 на 1"))
 	_add_button(column, "ТРЕНИРОВКА", func(): _launch("Тренировка"))
+	_add_button(column, "БОЙ НАСМЕРТЬ — 20 ФРАГОВ", func(): _launch("Бой насмерть"))
 	_add_button(column, "БОЙ С БОТАМИ", func(): _launch("Бой с ботами"))
 	_add_button(column, "КОМАНДНЫЙ БОЙ", func(): _launch("Командный бой"))
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — АТАКА", func(): _launch("Закладка бомбы"))
