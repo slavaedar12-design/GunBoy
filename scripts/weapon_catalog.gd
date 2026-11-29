@@ -78,31 +78,33 @@ static func build_view_model(parent: Node3D, weapon_id: String, skin_id: String 
 	_add_capsule(root,Vector3(-0.07,-0.11,-0.12),0.045,0.13,glove_mat)
 	_add_capsule(root,Vector3(0.07,-0.11,-0.12),0.045,0.13,glove_mat)
 	var weapon_type := str(data.type)
-	var receiver_size := Vector3(0.11,0.09,0.28) if weapon_type == "Пистолет" else Vector3(0.13,0.13,0.42)
-	_add_box(root,Vector3(0,0,0),receiver_size,body_mat)
-	_add_box(root,Vector3(0,-0.085,0.13),Vector3(0.11,0.19,0.13),dark_mat)
-	_add_box(root,Vector3(0,-0.14,0.18),Vector3(0.09,0.15,0.10),body_mat)
-	var barrel_length := 0.23 if weapon_type == "Пистолет" else (0.62 if weapon_type == "Снайперская" else (0.48 if weapon_type == "Дробовик" else 0.38))
-	_add_cylinder(root,Vector3(0,0.015,-0.22-barrel_length*0.5),0.027,barrel_length,dark_mat)
-	_add_box(root, Vector3(0, 0.085, -0.02), Vector3(0.08, 0.045, 0.13), dark_mat)
-	_add_box(root, Vector3(0, 0.11, -0.04), Vector3(0.045, 0.035, 0.09), body_mat)
 	if weapon_type == "Нож":
-		_add_box(root,Vector3(0,0.02,-0.28),Vector3(0.055,0.035,0.55),body_mat)
-		_add_box(root,Vector3(0,-0.015,0.03),Vector3(0.10,0.07,0.14),dark_mat)
-	elif weapon_type == "Снайперская":
-		_add_cylinder(root,Vector3(0,0.14,-0.03),0.045,0.24,dark_mat)
-		_add_box(root,Vector3(0,0.20,-0.03),Vector3(0.12,0.07,0.12),body_mat)
-		_add_box(root,Vector3(0,0.24,0.04),Vector3(0.055,0.035,0.10),dark_mat)
-	elif weapon_type == "Дробовик":
-		_add_box(root,Vector3(0,-0.12,-0.03),Vector3(0.075,0.07,0.30),dark_mat)
-		_add_cylinder(root,Vector3(0,-0.10,-0.23),0.022,0.40,dark_mat)
-	elif weapon_type == "ПП":
-		_add_box(root,Vector3(0,-0.11,-0.015),Vector3(0.09,0.16,0.14),dark_mat)
-		_add_box(root,Vector3(0,0.025,0.22),Vector3(0.07,0.07,0.20),dark_mat)
-	elif weapon_type == "Автомат":
-		_add_box(root,Vector3(0,0.0,0.29),Vector3(0.09,0.09,0.24),dark_mat)
-		_add_box(root,Vector3(0,-0.19,-0.12),Vector3(0.10,0.19,0.15),dark_mat)
-		_add_box(root,Vector3(0,0.12,-0.02),Vector3(0.08,0.035,0.34),dark_mat)
+		_add_box(root,Vector3(0,-0.01,0.10),Vector3(0.085,0.075,0.20),dark_mat)
+		_add_box(root,Vector3(0,0.015,-0.20),Vector3(0.055,0.035,0.48),body_mat)
+		_add_box(root,Vector3(0,0.02,-0.42),Vector3(0.045,0.045,0.16),dark_mat)
+	else:
+		var receiver_size := Vector3(0.11,0.09,0.28) if weapon_type == "Пистолет" else Vector3(0.13,0.13,0.42)
+		_add_box(root,Vector3(0,0,0),receiver_size,body_mat)
+		_add_box(root,Vector3(0,-0.085,0.13),Vector3(0.11,0.19,0.13),dark_mat)
+		_add_box(root,Vector3(0,-0.14,0.18),Vector3(0.09,0.15,0.10),body_mat)
+		var barrel_length := 0.23 if weapon_type == "Пистолет" else (0.62 if weapon_type == "Снайперская" else (0.48 if weapon_type == "Дробовик" else 0.38))
+		_add_cylinder(root,Vector3(0,0.015,-0.22-barrel_length*0.5),0.027,barrel_length,dark_mat)
+		_add_box(root,Vector3(0,0.085,-0.02),Vector3(0.08,0.045,0.13),dark_mat)
+		_add_box(root,Vector3(0,0.11,-0.04),Vector3(0.045,0.035,0.09),body_mat)
+		if weapon_type == "Снайперская":
+			_add_cylinder(root,Vector3(0,0.14,-0.03),0.045,0.24,dark_mat)
+			_add_box(root,Vector3(0,0.20,-0.03),Vector3(0.12,0.07,0.12),body_mat)
+			_add_box(root,Vector3(0,0.24,0.04),Vector3(0.055,0.035,0.10),dark_mat)
+		elif weapon_type == "Дробовик":
+			_add_box(root,Vector3(0,-0.12,-0.03),Vector3(0.075,0.07,0.30),dark_mat)
+			_add_cylinder(root,Vector3(0,-0.10,-0.23),0.022,0.40,dark_mat)
+		elif weapon_type == "ПП":
+			_add_box(root,Vector3(0,-0.11,-0.015),Vector3(0.09,0.16,0.14),dark_mat)
+			_add_box(root,Vector3(0,0.025,0.22),Vector3(0.07,0.07,0.20),dark_mat)
+		elif weapon_type == "Автомат":
+			_add_box(root,Vector3(0,0.0,0.29),Vector3(0.09,0.09,0.24),dark_mat)
+			_add_box(root,Vector3(0,-0.19,-0.12),Vector3(0.10,0.19,0.15),dark_mat)
+			_add_box(root,Vector3(0,0.12,-0.02),Vector3(0.08,0.035,0.34),dark_mat)
 	return root
 
 static func _add_box(parent: Node3D, pos: Vector3, size: Vector3, material: Material) -> void:
