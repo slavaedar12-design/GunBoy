@@ -1,0 +1,15 @@
+# Godot editor/import cache
+.godot/
+server/.godot/
+
+# Exported builds and temporary files
+/build/
+/dist/
+*.tmp
+*.log
+
+# Local signing keys and secrets
+*.keystore
+*.jks
+.env
+.env.*
