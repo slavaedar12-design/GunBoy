@@ -361,7 +361,11 @@ func respawn() -> void:
 	helmet = bool(ProfileData.equipment.get("helmet",false))
 	grenades = int(ProfileData.equipment.get("grenades",1))
 	death_pending = false
-	global_position = Vector3(0, 1, 16)
+	var manager := get_tree().get_first_node_in_group("game_manager")
+	if is_instance_valid(manager) and manager.has_method("get_player_spawn_position"):
+		global_position = manager.get_player_spawn_position(team)
+	else:
+		global_position = Vector3(0,1,16)
 	velocity = Vector3.ZERO
 	aiming = false
 	_apply_weapon()
