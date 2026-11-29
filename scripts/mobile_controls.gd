@@ -62,7 +62,7 @@ func _update_joystick(position: Vector2) -> void:
 	if joystick_value.length() > 1.0:
 		joystick_value = joystick_value.normalized()
 	_set_axis("move_left","move_right",joystick_value.x)
-	_set_axis("move_forward","move_back",-joystick_value.y)
+	_set_axis("move_forward","move_back",joystick_value.y)
 	queue_redraw()
 
 func _set_axis(negative_action: String, positive_action: String, value: float) -> void:

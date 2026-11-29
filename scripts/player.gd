@@ -53,6 +53,7 @@ func _ready() -> void:
 	muzzle_light.omni_range = 4.0
 	muzzle_light.visible = false
 	camera.add_child(muzzle_light)
+	_apply_weapon()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -69,7 +70,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_shoot()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			aiming = event.pressed
+			aiming_mouse = event.pressed
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
 			_switch_owned_weapon(-1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
