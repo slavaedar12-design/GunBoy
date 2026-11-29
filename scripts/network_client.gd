@@ -16,12 +16,15 @@ var pending_room_name := "GunBoy Room"
 var pending_mode := "Обычный 5v5"
 var pending_rating := 1000
 
+func is_connected_to_server() -> bool:
+	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
 func is_online() -> bool:
-	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and in_room
+	return is_connected_to_server() and in_room
 
 func request_room_list(address: String, port: int) -> void:
 	pending_action = "list"
-	if is_online():
+	if is_connected_to_server():
 		rpc_id(1,"server_list_rooms")
 	else:
 		_connect(address,port)
@@ -31,7 +34,7 @@ func connect_and_create(address: String, port: int, nickname: String, match_mode
 	pending_nickname = nickname
 	pending_mode = match_mode
 	pending_rating = ProfileData.rating
-	if is_online():
+	if is_connected_to_server():
 		in_room = false
 		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode,pending_rating)
 		return
@@ -42,7 +45,7 @@ func connect_and_join(address: String, port: int, room_id: String, nickname: Str
 	pending_nickname = nickname
 	pending_room_name = room_id
 	pending_rating = ProfileData.rating
-	if is_online():
+	if is_connected_to_server():
 		in_room = false
 		rpc_id(1,"server_join_room",room_id,pending_nickname,pending_rating)
 		return
@@ -53,7 +56,7 @@ func connect_and_quick_match(address: String, port: int, nickname: String, match
 	pending_nickname = nickname
 	pending_mode = match_mode
 	pending_rating = ProfileData.rating
-	if is_online():
+	if is_connected_to_server():
 		in_room = false
 		rpc_id(1,"server_quick_match",pending_nickname,pending_mode,pending_rating)
 		return
