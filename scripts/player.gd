@@ -225,9 +225,10 @@ func _shoot() -> void:
 		return
 	var weapon: Dictionary = _current_weapon()
 	shot_cooldown = float(weapon.rate)
-	AudioManager.play_3d("shot",self,camera.global_position,-3.0)
-	ammo -= 1
-	_save_ammo()
+	AudioManager.play_3d("hit" if str(weapon.type) == "Нож" else "shot",self,camera.global_position,-3.0)
+	if str(weapon.type) != "Нож":
+		ammo -= 1
+		_save_ammo()
 	var spread := float(weapon.spread) * (0.42 if aiming else 1.0)
 	var pellets := int(weapon.get("pellets", 1))
 	for pellet in range(pellets):
@@ -256,7 +257,7 @@ func _shoot() -> void:
 	camera.rotation.x = clamp(camera.rotation.x - recoil * (1.0 if pellets == 1 else 1.8), -1.5, 1.5)
 	if is_instance_valid(view_model):
 		view_model.rotation.x = -0.12
-	if is_instance_valid(muzzle_light):
+	if is_instance_valid(muzzle_light) and str(weapon.type) != "Нож":
 		muzzle_light.visible = true
 		_flash_off()
 
@@ -280,7 +281,7 @@ func _throw_grenade() -> void:
 	AudioManager.play_3d("reload",self,global_position,-8.0)
 
 func _reload() -> void:
-	if reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
+	if str(_current_weapon().type) == "Нож" or reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
 		return
 	reloading = true
 	AudioManager.play_3d("reload",self,global_position,-7.0)
