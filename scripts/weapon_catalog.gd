@@ -55,6 +55,16 @@ static func build_view_model(parent: Node3D, weapon_id: String, skin_id: String 
 		"golden_core": body_mat.albedo_color = Color(0.92,0.65,0.12)
 	body_mat.metallic = 0.62
 	body_mat.roughness = 0.34
+	var surface_noise := FastNoiseLite.new()
+	surface_noise.seed = abs(hash(weapon_id+skin_id))
+	surface_noise.frequency = 0.16 if skin_id == "default" else 0.075
+	surface_noise.fractal_octaves = 3
+	var surface_texture := NoiseTexture2D.new()
+	surface_texture.width = 128
+	surface_texture.height = 128
+	surface_texture.seamless = true
+	surface_texture.noise = surface_noise
+	body_mat.albedo_texture = surface_texture
 	var dark_mat := StandardMaterial3D.new()
 	dark_mat.albedo_color = Color(0.055, 0.065, 0.075)
 	dark_mat.metallic = 0.35
@@ -67,22 +77,32 @@ static func build_view_model(parent: Node3D, weapon_id: String, skin_id: String 
 	_add_capsule(root,Vector3(0.16,-0.16,0.12),0.055,0.36,sleeve_mat,Vector3(0,0,0.55))
 	_add_capsule(root,Vector3(-0.07,-0.11,-0.12),0.045,0.13,glove_mat)
 	_add_capsule(root,Vector3(0.07,-0.11,-0.12),0.045,0.13,glove_mat)
-	_add_box(root, Vector3(0, 0, 0), Vector3(0.13, 0.13, 0.42), body_mat)
-	_add_box(root, Vector3(0, -0.085, 0.13), Vector3(0.11, 0.19, 0.13), dark_mat)
-	_add_box(root, Vector3(0, -0.14, 0.18), Vector3(0.09, 0.15, 0.10), body_mat)
-	_add_cylinder(root, Vector3(0, 0.015, -0.28), 0.027, 0.42, dark_mat)
+	var weapon_type := str(data.type)
+	var receiver_size := Vector3(0.11,0.09,0.28) if weapon_type == "Пистолет" else Vector3(0.13,0.13,0.42)
+	_add_box(root,Vector3(0,0,0),receiver_size,body_mat)
+	_add_box(root,Vector3(0,-0.085,0.13),Vector3(0.11,0.19,0.13),dark_mat)
+	_add_box(root,Vector3(0,-0.14,0.18),Vector3(0.09,0.15,0.10),body_mat)
+	var barrel_length := 0.23 if weapon_type == "Пистолет" else (0.62 if weapon_type == "Снайперская" else (0.48 if weapon_type == "Дробовик" else 0.38))
+	_add_cylinder(root,Vector3(0,0.015,-0.22-barrel_length*0.5),0.027,barrel_length,dark_mat)
 	_add_box(root, Vector3(0, 0.085, -0.02), Vector3(0.08, 0.045, 0.13), dark_mat)
 	_add_box(root, Vector3(0, 0.11, -0.04), Vector3(0.045, 0.035, 0.09), body_mat)
-	if str(data.type) == "Нож":
+	if weapon_type == "Нож":
 		_add_box(root,Vector3(0,0.02,-0.28),Vector3(0.055,0.035,0.55),body_mat)
 		_add_box(root,Vector3(0,-0.015,0.03),Vector3(0.10,0.07,0.14),dark_mat)
-	elif str(data.type) == "Снайперская":
-		_add_cylinder(root, Vector3(0, 0.14, -0.03), 0.045, 0.24, dark_mat)
-		_add_box(root, Vector3(0, 0.20, -0.03), Vector3(0.12, 0.07, 0.12), body_mat)
-	elif str(data.type) == "Дробовик":
-		_add_box(root, Vector3(0, -0.12, -0.03), Vector3(0.075, 0.07, 0.30), dark_mat)
-	elif str(data.type) == "ПП":
-		_add_box(root, Vector3(0, -0.11, -0.015), Vector3(0.09, 0.16, 0.14), dark_mat)
+	elif weapon_type == "Снайперская":
+		_add_cylinder(root,Vector3(0,0.14,-0.03),0.045,0.24,dark_mat)
+		_add_box(root,Vector3(0,0.20,-0.03),Vector3(0.12,0.07,0.12),body_mat)
+		_add_box(root,Vector3(0,0.24,0.04),Vector3(0.055,0.035,0.10),dark_mat)
+	elif weapon_type == "Дробовик":
+		_add_box(root,Vector3(0,-0.12,-0.03),Vector3(0.075,0.07,0.30),dark_mat)
+		_add_cylinder(root,Vector3(0,-0.10,-0.23),0.022,0.40,dark_mat)
+	elif weapon_type == "ПП":
+		_add_box(root,Vector3(0,-0.11,-0.015),Vector3(0.09,0.16,0.14),dark_mat)
+		_add_box(root,Vector3(0,0.025,0.22),Vector3(0.07,0.07,0.20),dark_mat)
+	elif weapon_type == "Автомат":
+		_add_box(root,Vector3(0,0.0,0.29),Vector3(0.09,0.09,0.24),dark_mat)
+		_add_box(root,Vector3(0,-0.19,-0.12),Vector3(0.10,0.19,0.15),dark_mat)
+		_add_box(root,Vector3(0,0.12,-0.02),Vector3(0.08,0.035,0.34),dark_mat)
 	return root
 
 static func _add_box(parent: Node3D, pos: Vector3, size: Vector3, material: Material) -> void:
