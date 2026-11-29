@@ -281,7 +281,10 @@ func start_mode(mode: String) -> void:
 	game_mode = mode
 	bot_count = 0 if mode == "Онлайн" else (8 if mode == "Командный бой" else 6)
 	if is_instance_valid(player):
-		player.set("team","red" if mode == "Защита бомбы" else "blue")
+		if mode == "Защита бомбы":
+			player.set("team","red")
+		elif mode != "Онлайн":
+			player.set("team","blue")
 	restart_round()
 
 func restart_round() -> void:

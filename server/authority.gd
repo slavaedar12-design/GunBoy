@@ -206,6 +206,8 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 	var shooter: Dictionary = players[shooter_id]
 	var weapon: Dictionary = WEAPON_STATS.get(weapon_id,{"damage":20,"rate":0.2,"range":80.0})
 	var now := _now()
+	if origin.distance_to(shooter.position+Vector3.UP*0.62) > 2.5:
+		return
 	if now-float(shooter.last_shot) < float(weapon.rate)*0.8:
 		return
 	if direction.length() < 0.8 or direction.length() > 1.2:

@@ -115,6 +115,12 @@ func server_submit_shot(_origin: Vector3, _direction: Vector3, _weapon_id: Strin
 func client_room_joined(info: Dictionary) -> void:
 	in_room = true
 	room_info = info
+	var local_id := multiplayer.get_unique_id()
+	for member in info.get("players",[]):
+		if int(member.get("id",-1)) == local_id:
+			var local_player := get_tree().get_first_node_in_group("player")
+			if is_instance_valid(local_player):
+				local_player.set("team",str(member.get("team","blue")))
 	status_changed.emit("Комната %s • игроков: %d" % [str(info.get("name","GunBoy")),int(info.get("player_count",1))])
 	room_joined.emit(info)
 
