@@ -102,7 +102,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String, rating: int) ->
 	players[peer_id] = {
 		"nickname":nickname.substr(0,20),
 		"room_id":room_id,
-		"position":Vector3(0,0,12 if team == "blue" else -12),
+		"position":Vector3(0,1,18 if team == "blue" else -18),
 		"yaw":0.0,
 		"pitch":0.0,
 		"health":100,
@@ -125,7 +125,7 @@ func _assign_teams(room: Dictionary) -> void:
 		var peer_id: int = room.players[i]
 		if players.has(peer_id):
 			players[peer_id].team = "blue" if i % 2 == 0 else "red"
-			players[peer_id].position = Vector3(randf_range(-4,4),0,12 if i % 2 == 0 else -12)
+			players[peer_id].position = Vector3(randf_range(-4,4),1,18 if i % 2 == 0 else -18)
 
 func _broadcast_room_info(room_id: String) -> void:
 	if not rooms.has(room_id):
@@ -208,7 +208,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 	for peer_id in room.players:
 		if players.has(peer_id):
 			var player_data: Dictionary = players[peer_id]
-			player_data.position = Vector3(randf_range(-4,4),0,12 if player_data.team == "blue" else -12)
+			player_data.position = Vector3(randf_range(-4,4),1,18 if player_data.team == "blue" else -18)
 			player_data.last_state = _now()
 			player_data.last_shot = 0.0
 			players[peer_id] = player_data
@@ -325,7 +325,7 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 			shooter.kills += 1
 			victim.health = 100
 			victim.deaths += 1
-			victim.position = Vector3(randf_range(-4,4),0,12 if victim.team == "blue" else -12)
+			victim.position = Vector3(randf_range(-4,4),1,18 if victim.team == "blue" else -18)
 			players[shooter_id] = shooter
 			players[best_target] = victim
 			if str(rooms[room_id].mode) == "Дуэль 1 на 1":
