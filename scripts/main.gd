@@ -29,6 +29,8 @@ var bomb_position := Vector3.ZERO
 var bomb_visual: MeshInstance3D
 var remote_avatars: Dictionary = {}
 var online_room_id := ""
+var network_kills := 0
+var network_deaths := 0
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -326,7 +328,23 @@ func _on_network_world_state(state: Dictionary) -> void:
 	for data in state.get("players",[]):
 		var peer_id := str(data.get("id",""))
 		if peer_id == str(multiplayer.get_unique_id()):
+			var own_player := get_tree().get_first_node_in_group("player")
+			if is_instance_valid(own_player):
+				var server_position: Vector3 = data.get("position",own_player.global_position)
+				if own_player.global_position.distance_to(server_position) > 1.5:
+					own_player.global_position = server_position
+				own_player.health = int(data.get("health",own_player.health))
 			kills = int(data.get("kills",kills))
+			var server_kills := int(data.get("kills",network_kills))
+			var server_deaths := int(data.get("deaths",network_deaths))
+			if server_kills > network_kills:
+				ProfileData.kills += server_kills-network_kills
+				ProfileData.save_profile()
+			if server_deaths > network_deaths:
+				for death_index in range(server_deaths-network_deaths):
+					ProfileData.add_death()
+			network_kills = server_kills
+			network_deaths = server_deaths
 			continue
 		seen.append(peer_id)
 		if not remote_avatars.has(peer_id):

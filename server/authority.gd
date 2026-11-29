@@ -77,6 +77,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
 		"pitch":0.0,
 		"health":100,
 		"kills":0,
+		"deaths":0,
 		"team":team,
 		"last_state":_now(),
 		"last_shot":0.0
@@ -143,7 +144,8 @@ func _broadcast_world_states() -> void:
 					"yaw":p.yaw,
 					"pitch":p.pitch,
 					"health":p.health,
-					"kills":p.kills
+					"kills":p.kills,
+					"deaths":p.deaths
 				})
 		for peer_id in room.players:
 			rpc_id(peer_id,"client_world_state",snapshot)
@@ -240,6 +242,7 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 		if victim.health <= 0:
 			shooter.kills += 1
 			victim.health = 100
+			victim.deaths += 1
 			victim.position = Vector3(randf_range(-4,4),0,12 if victim.team == "blue" else -12)
 			players[shooter_id] = shooter
 			players[best_target] = victim
