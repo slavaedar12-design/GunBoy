@@ -137,7 +137,18 @@ func _show_armory() -> void:
 func _show_inventory() -> void:
 	var lines := "Оружие: " + ", ".join(PackedStringArray(ProfileData.inventory))
 	lines += "\n\nСкины: " + ", ".join(PackedStringArray(ProfileData.skins))
-	var column := _show_page("ИНВЕНТАРЬ", lines)
+	var column := _show_page("ИНВЕНТАРЬ", lines + "\n\nВыбери скин для текущего оружия:")
+	var weapon_id := "rifle_ak"
+	if is_instance_valid(manager) and is_instance_valid(manager.player):
+		weapon_id = manager.player.weapon_id
+	for skin_value in ProfileData.skins:
+		var skin_id := str(skin_value)
+		_add_button(column,"НАДЕТЬ: "+skin_id,func():
+			ProfileData.equip_skin(weapon_id,skin_id)
+			if is_instance_valid(manager) and is_instance_valid(manager.player):
+				manager.player.equip_weapon_by_id(weapon_id)
+			_show_inventory()
+		)
 	_add_button(column, "НАЗАД", _show_home)
 
 func _open_case() -> void:
