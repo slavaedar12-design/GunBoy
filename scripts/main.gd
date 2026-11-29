@@ -171,9 +171,9 @@ func _spawn_pickups() -> void:
 func _spawn_pickup() -> void:
 	var pickup := Area3D.new()
 	pickup.set_script(PICKUP_SCRIPT)
-	var types := ["ammo", "health", "armor"]
+	var types := ["ammo", "health", "armor", "grenade"]
 	pickup.pickup_type = types[randi() % types.size()]
-	pickup.amount = 30 if pickup.pickup_type == "ammo" else 35
+	pickup.amount = 30 if pickup.pickup_type == "ammo" else (1 if pickup.pickup_type == "grenade" else 35)
 	pickup.position = Vector3(randf_range(-17, 17), 0.65, randf_range(-17, 17))
 	add_child(pickup)
 
@@ -368,5 +368,5 @@ func _update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):
 		return
 	var time_text := "∞" if game_mode == "Тренировка" else "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
-	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nКомната: %s\nФраги: %d   Очки: %d   Команды: %d : %d\nЗдоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, map_name, online_room_id, kills, score, int(team_scores["blue"]), int(team_scores["red"]), player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
+	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nКомната: %s\nФраги: %d   Очки: %d   Команды: %d : %d\nЗдоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d   Гранаты: %d" % [game_mode, time_text, map_name, online_room_id, kills, score, int(team_scores["blue"]), int(team_scores["red"]), player.health, player.armor, player.weapon_name, player.ammo, player.reserve, player.grenades]
 

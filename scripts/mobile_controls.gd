@@ -10,7 +10,8 @@ var button_actions := {
 	"reload":Vector2(0.91,0.62),
 	"aim":Vector2(0.76,0.63),
 	"crouch":Vector2(0.61,0.84),
-	"switch_weapon":Vector2(0.61,0.63)
+	"switch_weapon":Vector2(0.61,0.63),
+	"grenade":Vector2(0.46,0.63)
 }
 var button_radius := 48.0
 
@@ -97,6 +98,6 @@ func _draw() -> void:
 		var active := Input.is_action_pressed(action)
 		draw_circle(center,button_radius,Color(0.08,0.14,0.22,0.58 if active else 0.34))
 		draw_arc(center,button_radius,0.0,TAU,32,Color(0.72,0.88,1.0,0.7),2.0)
-		var labels := {"fire":"ОГОНЬ","jump":"ПРЫЖОК","reload":"R","aim":"ПРИЦЕЛ","crouch":"НИЗКО","switch_weapon":"СМЕНА"}
+		var labels := {"fire":"ОГОНЬ","jump":"ПРЫЖОК","reload":"R","aim":"ПРИЦЕЛ","crouch":"НИЗКО","switch_weapon":"СМЕНА","grenade":"ГРАНАТА"}
 		var font := ThemeDB.fallback_font
 		draw_string(font,center+Vector2(-button_radius*0.68,5),labels[action],HORIZONTAL_ALIGNMENT_CENTER,button_radius*1.35,14,Color.WHITE)

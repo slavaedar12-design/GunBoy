@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 const WeaponCatalogScript = preload("res://scripts/weapon_catalog.gd")
+const GRENADE_SCRIPT = preload("res://scripts/grenade.gd")
 const WALK_SPEED := 7.0
 const SPRINT_SPEED := 10.0
 const CROUCH_SPEED := 4.0
@@ -29,6 +30,7 @@ var recoil_return := Vector2.ZERO
 var view_model: Node3D
 var muzzle_light: OmniLight3D
 var network_sync_timer := 0.0
+var grenades := 2
 var footstep_timer := 0.0
 
 func _ready() -> void:
@@ -87,6 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5: _switch_weapon(4)
 			KEY_6: _switch_weapon(5)
 			KEY_Q: _switch_owned_weapon(1)
+			KEY_G: _throw_grenade()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
@@ -103,6 +106,8 @@ func _process(delta: float) -> void:
 		_reload()
 	if Input.is_action_just_pressed("switch_weapon"):
 		_switch_owned_weapon(1)
+	if Input.is_action_just_pressed("grenade"):
+		_throw_grenade()
 	var target_fov := 48.0 if aiming else 75.0
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 12.0))
 	var target_y := 0.38 if crouched else 0.62
@@ -218,6 +223,11 @@ func _shoot() -> void:
 			var hit := get_world_3d().direct_space_state.intersect_ray(query)
 			if hit and hit.collider.has_method("take_damage"):
 				var damage := int(weapon.damage)
+				var headshot := hit.position.y > hit.collider.global_position.y + 0.55
+				if headshot:
+					damage = int(damage * 1.5)
+					ProfileData.headshots += 1
+					ProfileData.save_profile()
 				if pellets > 1:
 					damage = maxi(1, int(damage / pellets))
 				hit.collider.take_damage(damage,team,true)
@@ -233,6 +243,20 @@ func _flash_off() -> void:
 	await get_tree().create_timer(0.045).timeout
 	if is_instance_valid(muzzle_light):
 		muzzle_light.visible = false
+
+func _throw_grenade() -> void:
+	if grenades <= 0 or NetworkClient.is_online():
+		return
+	grenades -= 1
+	var grenade := RigidBody3D.new()
+	grenade.set_script(GRENADE_SCRIPT)
+	grenade.set("team",team)
+	var scene := get_tree().current_scene
+	scene.add_child(grenade)
+	var direction := -camera.global_transform.basis.z
+	grenade.global_position = camera.global_position + direction*0.8
+	grenade.linear_velocity = direction*17.0 + Vector3.UP*5.0
+	AudioManager.play_3d("reload",self,global_position,-8.0)
 
 func _reload() -> void:
 	if reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
@@ -265,6 +289,7 @@ func take_damage(amount: int, attacker_team: String = "red") -> void:
 func respawn() -> void:
 	health = 100
 	armor = 100
+	grenades = 2
 	death_pending = false
 	global_position = Vector3(0, 1, 16)
 	velocity = Vector3.ZERO
@@ -283,4 +308,7 @@ func apply_pickup(pickup_type: String, amount: int) -> bool:
 			if reserve >= 240: return false
 			reserve = mini(240, reserve + amount)
 			_save_ammo()
+		"grenade":
+			if grenades >= 4: return false
+			grenades = mini(4,grenades+amount)
 	return true

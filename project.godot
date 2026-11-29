@@ -44,6 +44,10 @@ crouch={
 "deadzone": 0.2,
 "events": []
 }
+grenade={
+"deadzone": 0.2,
+"events": []
+}
 switch_weapon={
 "deadzone": 0.2,
 "events": []
