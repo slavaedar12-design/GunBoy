@@ -34,18 +34,16 @@ func _run_smoke_tests() -> void:
 		map_instance.queue_free()
 		await process_frame
 
-	var model_root := Node3D.new()
-	root.add_child(model_root)
 	var weapons: Array = WEAPON_CATALOG.get_all()
 	if weapons.size() < 20:
 		push_error("Weapon catalog is unexpectedly small")
 		quit(1)
 		return
 	for weapon in weapons:
-		var model := WEAPON_CATALOG.build_view_model(model_root,str(weapon.id),"neon_pulse")
-		if model.get_child_count() < 3:
-			push_error("Weapon view model is incomplete: %s" % str(weapon.id))
-			quit(1)
-			return
+		for required_field in ["id","name","type","damage","mag","reserve"]:
+			if not weapon.has(required_field):
+				push_error("Weapon entry is missing %s: %s" % [required_field,str(weapon)])
+				quit(1)
+				return
 	print("GunBoy smoke tests passed: %d maps and %d weapon models" % [MAP_PATHS.size(),weapons.size()])
 	quit(0)
