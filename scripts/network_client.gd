@@ -44,6 +44,7 @@ func connect_and_quick_match(address: String, port: int, nickname: String, match
 	pending_action = "quick"
 	pending_nickname = nickname
 	pending_mode = match_mode
+	pending_rating = ProfileData.rating
 	if is_online():
 		in_room = false
 		rpc_id(1,"server_quick_match",pending_nickname,pending_mode,pending_rating)
@@ -68,11 +69,11 @@ func _connect(address: String, port: int) -> void:
 func _on_connected() -> void:
 	status_changed.emit("Соединение установлено. Запрос комнаты...")
 	if pending_action == "create":
-		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode)
+		rpc_id(1,"server_create_room",pending_room_name,pending_nickname,pending_mode,pending_rating)
 	elif pending_action == "quick":
-		rpc_id(1,"server_quick_match",pending_nickname,pending_mode)
+		rpc_id(1,"server_quick_match",pending_nickname,pending_mode,pending_rating)
 	elif pending_action == "join":
-		rpc_id(1,"server_join_room",pending_room_name,pending_nickname)
+		rpc_id(1,"server_join_room",pending_room_name,pending_nickname,pending_rating)
 
 func _on_connection_failed() -> void:
 	in_room = false
