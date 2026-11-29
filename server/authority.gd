@@ -57,6 +57,69 @@ func _process(delta: float) -> void:
 		broadcast_timer = 0.0
 		_broadcast_world_states()
 
+func _arena_obstacles() -> Array[Dictionary]:
+	return [
+		{"center":Vector3(0,-0.5,0),"size":Vector3(48,1,48)},
+		{"center":Vector3(0,2,-24),"size":Vector3(48,4,1)},
+		{"center":Vector3(0,2,24),"size":Vector3(48,4,1)},
+		{"center":Vector3(-24,2,0),"size":Vector3(1,4,48)},
+		{"center":Vector3(24,2,0),"size":Vector3(1,4,48)},
+		{"center":Vector3(-15,1,-13),"size":Vector3(8,2,7)},
+		{"center":Vector3(15,1,-13),"size":Vector3(8,2,7)},
+		{"center":Vector3(-15,1,13),"size":Vector3(8,2,7)},
+		{"center":Vector3(15,1,13),"size":Vector3(8,2,7)},
+		{"center":Vector3(-7,1,-2),"size":Vector3(4,2,3)},
+		{"center":Vector3(7,1,2),"size":Vector3(4,2,3)},
+		{"center":Vector3(0,1,-12),"size":Vector3(4,2,3)},
+		{"center":Vector3(0,1,12),"size":Vector3(4,2,3)},
+		{"center":Vector3(-12,1,0),"size":Vector3(4,2,3)},
+		{"center":Vector3(12,1,0),"size":Vector3(4,2,3)},
+		{"center":Vector3(0,2,0),"size":Vector3(6,4,5)}
+	]
+
+func _ray_box_distance(origin: Vector3, direction: Vector3, center: Vector3, box_size: Vector3, max_distance: float) -> float:
+	var t_min := 0.0
+	var t_max := max_distance
+	for axis in range(3):
+		var relative_origin := origin[axis]-center[axis]
+		var component := direction[axis]
+		var half_extent := box_size[axis]*0.5
+		if absf(component) < 0.00001:
+			if relative_origin < -half_extent or relative_origin > half_extent:
+				return max_distance
+		else:
+			var first := (-half_extent-relative_origin)/component
+			var second := (half_extent-relative_origin)/component
+			if first > second:
+				var swap := first
+				first = second
+				second = swap
+			t_min = maxf(t_min,first)
+			t_max = minf(t_max,second)
+			if t_max < t_min:
+				return max_distance
+	if t_min >= 0.0:
+		return t_min
+	return t_max if t_max >= 0.0 else max_distance
+
+func _nearest_arena_blocker(origin: Vector3, direction: Vector3, max_distance: float) -> float:
+	var nearest := max_distance
+	for obstacle in _arena_obstacles():
+		var hit_distance := _ray_box_distance(origin,direction,obstacle.center,obstacle.size,nearest)
+		if hit_distance < nearest:
+			nearest = hit_distance
+	return nearest
+
+func _position_blocked(position: Vector3) -> bool:
+	for obstacle in _arena_obstacles():
+		var half: Vector3 = obstacle.size*0.5
+		var center: Vector3 = obstacle.center
+		var horizontal_overlap := absf(position.x-center.x) < half.x+0.42 and absf(position.z-center.z) < half.z+0.42
+		var vertical_overlap := position.y+0.9 > center.y-half.y and position.y-0.9 < center.y+half.y
+		if horizontal_overlap and vertical_overlap:
+			return true
+	return false
+
 func _process_room_restarts() -> void:
 	var now := _now()
 	for room_id in rooms.keys():
@@ -275,6 +338,8 @@ func server_submit_state(position: Vector3, yaw: float, pitch: float) -> void:
 		return
 	if position.distance_to(old_position) > 18.0*elapsed+0.65:
 		return
+	if _position_blocked(position):
+		return
 	p.position = position
 	p.yaw = yaw
 	p.pitch = clampf(pitch,-1.5,1.5)
@@ -304,7 +369,7 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 	players[shooter_id] = shooter
 	var ray := direction.normalized()
 	var best_target := -1
-	var best_distance := float(weapon.range)
+	var best_distance := _nearest_arena_blocker(origin,ray,float(weapon.range))
 	for target_id in rooms[room_id].players:
 		if target_id == shooter_id or not players.has(target_id):
 			continue
