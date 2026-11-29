@@ -182,7 +182,12 @@ func _fire_at_target(candidate: Node3D) -> void:
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider == candidate and candidate.has_method("take_damage"):
-		candidate.take_damage([3,5,7,9,12][clampi(difficulty,0,4)],team,false)
+		var damage := [3,5,7,9,12][clampi(difficulty,0,4)]
+		if candidate.is_in_group("player"):
+			var headshot := float(hit.position.y) > candidate.global_position.y+0.55
+			candidate.take_damage(damage,team,headshot)
+		else:
+			candidate.take_damage(damage,team,false)
 
 func _move_toward(destination: Vector3, delta: float) -> void:
 	var direction := _path_direction(destination,destination-global_position)

@@ -312,7 +312,8 @@ func take_damage(amount: int, attacker_team: String = "red", is_headshot: bool =
 
 func respawn() -> void:
 	health = 100
-	armor = 100
+	armor = 100 if bool(ProfileData.equipment.get("armor",false)) else 0
+	helmet = bool(ProfileData.equipment.get("helmet",false))
 	grenades = int(ProfileData.equipment.get("grenades",1))
 	death_pending = false
 	global_position = Vector3(0, 1, 16)
