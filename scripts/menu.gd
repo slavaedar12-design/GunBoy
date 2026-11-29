@@ -273,7 +273,7 @@ func _show_online() -> void:
 		NetworkClient.connect_and_quick_match(online_address_input.text,int(online_port_input.text),online_nickname_input.text,online_mode_select.get_item_text(online_mode_select.selected))
 	)
 	_add_button(column,"ПОДКЛЮЧИТЬСЯ ПО КОДУ",func():
-		ProfileData.nickname = nickname.text
+		ProfileData.nickname = online_nickname_input.text
 		ProfileData.save_profile()
 		NetworkClient.connect_and_join(online_address_input.text,int(online_port_input.text),room_id.text,online_nickname_input.text)
 	)
