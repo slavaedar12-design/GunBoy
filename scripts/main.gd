@@ -5,7 +5,7 @@ const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const REMOTE_SCRIPT = preload("res://scripts/remote_avatar.gd")
-const MAP_SCENES = [preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
+const MAP_SCENES = [preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/inferno.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/winter.tscn"), preload("res://scenes/maps/urban.tscn")]
 var player: CharacterBody3D
 var score := 0
 var kills := 0

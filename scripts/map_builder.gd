@@ -4,11 +4,12 @@ extends Node3D
 var map_name := "Старый квартал"
 
 const PALETTES := [
-	{"name":"Старый квартал","ground":Color(0.20,0.22,0.23),"wall":Color(0.48,0.43,0.36),"cover":Color(0.30,0.32,0.33),"accent":Color(0.72,0.42,0.19)},
-	{"name":"Заводской узел","ground":Color(0.16,0.19,0.20),"wall":Color(0.31,0.36,0.37),"cover":Color(0.22,0.27,0.29),"accent":Color(0.92,0.52,0.12)},
-	{"name":"Пыльный каньон","ground":Color(0.43,0.32,0.21),"wall":Color(0.62,0.47,0.30),"cover":Color(0.49,0.36,0.24),"accent":Color(0.82,0.66,0.38)},
-	{"name":"Вертикаль","ground":Color(0.19,0.22,0.27),"wall":Color(0.35,0.40,0.48),"cover":Color(0.25,0.30,0.37),"accent":Color(0.27,0.66,0.88)},
-	{"name":"Неоновый порт","ground":Color(0.055,0.075,0.12),"wall":Color(0.12,0.17,0.25),"cover":Color(0.16,0.21,0.29),"accent":Color(0.12,0.9,0.86)}
+	{"name":"Dust Zone","ground":Color(0.43,0.32,0.21),"wall":Color(0.62,0.47,0.30),"cover":Color(0.49,0.36,0.24),"accent":Color(0.82,0.66,0.38)},
+	{"name":"Mirage City","ground":Color(0.20,0.22,0.23),"wall":Color(0.48,0.43,0.36),"cover":Color(0.30,0.32,0.33),"accent":Color(0.72,0.42,0.19)},
+	{"name":"Inferno Streets","ground":Color(0.24,0.15,0.13),"wall":Color(0.48,0.25,0.20),"cover":Color(0.30,0.22,0.20),"accent":Color(0.95,0.29,0.08)},
+	{"name":"Industrial","ground":Color(0.16,0.19,0.20),"wall":Color(0.31,0.36,0.37),"cover":Color(0.22,0.27,0.29),"accent":Color(0.92,0.52,0.12)},
+	{"name":"Winter Base","ground":Color(0.68,0.76,0.82),"wall":Color(0.40,0.51,0.60),"cover":Color(0.28,0.39,0.48),"accent":Color(0.72,0.88,0.96)},
+	{"name":"Urban Strike","ground":Color(0.19,0.22,0.27),"wall":Color(0.35,0.40,0.48),"cover":Color(0.25,0.30,0.37),"accent":Color(0.27,0.66,0.88)}
 ]
 
 func _ready() -> void:
@@ -56,18 +57,19 @@ func _perimeter(palette: Dictionary) -> void:
 	_box(Vector3(-24,2,0),Vector3(1,4,48),palette.wall)
 	_box(Vector3(24,2,0),Vector3(1,4,48),palette.wall)
 	for x in [-18,-9,0,9,18]:
-		_box(Vector3(x,0.015,-23.35),Vector3(5,0.03,0.08),palette.accent,0.2,map_id==4)
+		_box(Vector3(x,0.015,-23.35),Vector3(5,0.03,0.08),palette.accent,0.2,map_id==2)
 		_box(Vector3(x,0.015,23.35),Vector3(5,0.03,0.08),palette.accent,0.2,map_id==4)
 
 func _build() -> void:
 	var p: Dictionary = PALETTES[map_id]
 	_perimeter(p)
 	match map_id:
-		0: _build_city(p)
-		1: _build_factory(p)
-		2: _build_desert(p)
-		3: _build_vertical(p)
-		4: _build_neon(p)
+		0: _build_desert(p)
+		1: _build_city(p)
+		2: _build_inferno(p)
+		3: _build_factory(p)
+		4: _build_winter(p)
+		5: _build_urban(p)
 	_add_spawn_markers()
 
 func _build_city(p: Dictionary) -> void:
@@ -136,3 +138,34 @@ func _add_spawn_markers() -> void:
 		marker.position = pos
 		marker.add_to_group("spawn_points")
 		add_child(marker)
+
+func _build_inferno(p: Dictionary) -> void:
+	for pos in [Vector3(-16,2,-13),Vector3(16,2,-13),Vector3(-16,2,13),Vector3(16,2,13)]:
+		_box(pos,Vector3(9,4,8),p.wall)
+		_box(pos+Vector3(0,2.15,0),Vector3(9.3,0.3,8.3),p.accent,0.15)
+	for pos in [Vector3(-7,1,-2),Vector3(7,1,2),Vector3(0,1,-12),Vector3(0,1,12),Vector3(-12,1,0),Vector3(12,1,0)]:
+		_box(pos,Vector3(3.8,2,3.2),p.cover,0.12)
+	_box(Vector3(0,1.4,0),Vector3(7,2.8,4),p.wall)
+	_box(Vector3(-20,1,0),Vector3(2,2,10),p.accent,0.2,true)
+	_box(Vector3(20,1,0),Vector3(2,2,10),p.accent,0.2,true)
+
+func _build_winter(p: Dictionary) -> void:
+	for pos in [Vector3(-15,1,-14),Vector3(15,1,-14),Vector3(-15,1,14),Vector3(15,1,14)]:
+		_box(pos,Vector3(8,2,7),p.wall,0.25)
+	for pos in [Vector3(-8,1,-5),Vector3(8,1,5),Vector3(-8,1,5),Vector3(8,1,-5),Vector3(0,1,-14),Vector3(0,1,14)]:
+		_box(pos,Vector3(4.5,2,3.5),p.cover,0.35)
+	_box(Vector3(0,1.5,0),Vector3(7,3,5),p.wall,0.2)
+	_box(Vector3(-20,2,0),Vector3(2,4,15),p.accent,0.3)
+	_box(Vector3(20,2,0),Vector3(2,4,15),p.accent,0.3)
+	for x in [-12,0,12]:
+		_box(Vector3(x,0.45,-20),Vector3(3,0.9,1.2),Color(0.85,0.91,0.96))
+
+func _build_urban(p: Dictionary) -> void:
+	for x in [-16,16]:
+		for z in [-14,14]:
+			_box(Vector3(x,3,z),Vector3(10,6,8),p.wall,0.22)
+	for pos in [Vector3(-9,1,-2),Vector3(9,1,2),Vector3(-2,1,-11),Vector3(2,1,11),Vector3(-14,1,0),Vector3(14,1,0)]:
+		_box(pos,Vector3(4,2,3),p.cover,0.3)
+	_box(Vector3(0,2,0),Vector3(6,4,5),p.wall,0.25)
+	_box(Vector3(0,0.05,-20),Vector3(14,0.1,0.2),p.accent,0.2,true)
+	_box(Vector3(0,0.05,20),Vector3(14,0.1,0.2),p.accent,0.2,true)
