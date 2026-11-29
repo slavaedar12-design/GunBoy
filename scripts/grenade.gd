@@ -1,6 +1,7 @@
 extends RigidBody3D
 
 var team := "blue"
+var owner_is_player := true
 var base_damage := 95
 var fuse_seconds := 2.4
 var exploded := false
@@ -42,7 +43,7 @@ func _explode() -> void:
 		var bot_distance := global_position.distance_to(bot.global_position)
 		if bot_distance < 8.0 and bot.has_method("take_damage") and str(bot.get("team")) != team:
 			var damage := maxi(1,int(base_damage*(1.0-bot_distance/8.0)))
-			bot.take_damage(damage,team,true)
+			bot.take_damage(damage,team,owner_is_player)
 	var player := get_tree().get_first_node_in_group("player")
 	if is_instance_valid(player) and str(player.get("team")) != team:
 		var player_distance := global_position.distance_to(player.global_position)

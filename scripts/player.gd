@@ -226,6 +226,7 @@ func _shoot() -> void:
 	var weapon: Dictionary = _current_weapon()
 	shot_cooldown = float(weapon.rate)
 	AudioManager.play_3d("hit" if str(weapon.type) == "Нож" else "shot",self,camera.global_position,-3.0)
+	get_tree().call_group("bots","hear_noise",global_position,45.0)
 	if str(weapon.type) != "Нож":
 		ammo -= 1
 		_save_ammo()

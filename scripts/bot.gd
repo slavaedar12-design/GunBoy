@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const GRENADE_SCRIPT = preload("res://scripts/grenade.gd")
+
 var health := 100
 var move_speed := 2.8
 var attack_range := 28.0
@@ -16,6 +18,11 @@ var difficulty := 1
 var navigation_agent: NavigationAgent3D
 var defuse_timer := 0.0
 var plant_timer := 0.0
+var grenade_cooldown := 0.0
+var cover_target := Vector3.ZERO
+var cover_timer := 0.0
+var heard_position := Vector3.ZERO
+var hearing_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("bots")
@@ -47,11 +54,15 @@ func _ready() -> void:
 	navigation_agent.radius = 0.42
 	add_child(navigation_agent)
 	target = _find_target()
+	grenade_cooldown = randf_range(9.0,16.0)
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	target_refresh -= delta
+	grenade_cooldown -= delta
+	hearing_timer = maxf(0.0,hearing_timer-delta)
+	cover_timer = maxf(0.0,cover_timer-delta)
 	if target_refresh <= 0.0 or not _is_enemy(target):
 		target_refresh = 0.35
 		target = _find_target()
@@ -95,6 +106,15 @@ func _physics_process(delta: float) -> void:
 	var to_target := target.global_position - global_position
 	to_target.y = 0
 	var distance := to_target.length()
+	if health < 40 and cover_target == Vector3.ZERO:
+		_choose_cover()
+	if cover_target != Vector3.ZERO:
+		var cover_distance := global_position.distance_to(cover_target)
+		if cover_distance > 1.4:
+			_move_toward(cover_target,delta)
+			return
+		elif cover_timer <= 0.0:
+			cover_target = Vector3.ZERO
 	if distance > 0.1:
 		look_at(global_position + to_target, Vector3.UP)
 	strafe_timer -= delta
@@ -116,6 +136,8 @@ func _physics_process(delta: float) -> void:
 		reload_timer -= delta
 		if reload_timer <= 0.0:
 			magazine = 24
+	if distance >= 7.0 and distance <= 18.0 and grenade_cooldown <= 0.0 and _has_line_of_sight(target):
+		_throw_grenade_at(target)
 	if distance < attack_range and attack_timer <= 0.0 and reload_timer <= 0.0 and _has_line_of_sight(target):
 		if magazine <= 0:
 			reload_timer = 1.8
@@ -263,3 +285,42 @@ func _add_detail_box(pos: Vector3, size: Vector3, material: Material) -> void:
 	mesh.position = pos
 	mesh.material_override = material
 	add_child(mesh)
+
+func hear_noise(position: Vector3, radius: float = 40.0) -> void:
+	if global_position.distance_to(position) <= radius:
+		heard_position = position
+		hearing_timer = 5.0
+
+func _choose_cover() -> void:
+	if not is_instance_valid(target):
+		return
+	var best_distance := INF
+	for marker in get_tree().get_nodes_in_group("cover_points"):
+		if not marker is Node3D:
+			continue
+		var candidate: Node3D = marker
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance >= best_distance:
+			continue
+		var from := candidate.global_position+Vector3.UP*0.8
+		var to := target.global_position+Vector3.UP*0.5
+		var query := PhysicsRayQueryParameters3D.create(from,to)
+		query.exclude = [self]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty() and hit.collider != target:
+			best_distance = distance
+			cover_target = candidate.global_position
+			cover_timer = randf_range(2.5,4.0)
+
+func _throw_grenade_at(candidate: Node3D) -> void:
+	grenade_cooldown = randf_range(15.0,23.0)
+	var grenade := RigidBody3D.new()
+	grenade.set_script(GRENADE_SCRIPT)
+	grenade.set("team",team)
+	grenade.set("owner_is_player",false)
+	var scene := get_tree().current_scene
+	scene.add_child(grenade)
+	var direction := (candidate.global_position-global_position).normalized()
+	grenade.global_position = global_position+Vector3.UP*0.7+direction*0.6
+	grenade.linear_velocity = direction*13.0+Vector3.UP*4.5
+	AudioManager.play_3d("reload",self,global_position,-8.0)

@@ -169,3 +169,9 @@ func _build_urban(p: Dictionary) -> void:
 	_box(Vector3(0,2,0),Vector3(6,4,5),p.wall,0.25)
 	_box(Vector3(0,0.05,-20),Vector3(14,0.1,0.2),p.accent,0.2,true)
 	_box(Vector3(0,0.05,20),Vector3(14,0.1,0.2),p.accent,0.2,true)
+
+	for pos in [Vector3(-12,0.05,-8),Vector3(12,0.05,-8),Vector3(-12,0.05,8),Vector3(12,0.05,8),Vector3(-5,0.05,0),Vector3(5,0.05,0),Vector3(0,0.05,-15),Vector3(0,0.05,15)]:
+		var cover_marker := Marker3D.new()
+		cover_marker.position = pos
+		cover_marker.add_to_group("cover_points")
+		add_child(cover_marker)
