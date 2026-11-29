@@ -37,7 +37,7 @@ jobs:
           godot --headless --path . --quit-after 5 > /tmp/godot-runtime.log 2>&1 || { cat /tmp/godot-runtime.log; exit 1; }
           cat /tmp/godot-runtime.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-runtime.log; then exit 1; fi
-      - name: Smoke test every map and weapon model
+      - name: Smoke test every map and weapon catalog
         run: |
           godot --headless --path . --script res://tests/gameplay_smoke_test.gd > /tmp/godot-gameplay.log 2>&1 || { cat /tmp/godot-gameplay.log; exit 1; }
           cat /tmp/godot-gameplay.log
