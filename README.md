@@ -44,7 +44,7 @@ GunBoy — самостоятельный 3D FPS на Godot 4. Проект со
 
 ## Веб-версия\n\nGitHub Actions собирает Web-версию и отправляет её в ветку `gh-pages`. Чтобы открыть игру по ссылке, включи GitHub Pages в Settings → Pages и выбери публикацию из ветки `gh-pages` (корень `/`). После публикации браузерная версия будет доступна на GitHub Pages.\n\n## Сетевой сервер
 
-Отдельный проект выделенного сервера находится в `server/`. Для локального запуска установите Godot 4.3 и выполните `godot --headless --path server`. Для контейнера: `docker build -t gunboy-server ./server`, затем `docker run --rm -p 2456:2456/udp -e GUNBOY_PORT=2456 gunboy-server`. Клиенты указывают публичный IP сервера и UDP-порт 2456. Сервер не размещается на GitHub Pages.
+Отдельный проект выделенного сервера находится в `server/`. Для локального запуска установите Godot 4.3 и выполните `godot --headless --path server`. Для контейнера: `docker pull ghcr.io/slavaedar12-design/gunboy-server:latest`, затем `docker run --rm -p 2456:2456/udp -e GUNBOY_PORT=2456 ghcr.io/slavaedar12-design/gunboy-server:latest`. Исходник контейнера можно собрать самостоятельно через `docker build -t gunboy-server ./server`. Клиенты указывают публичный IP сервера и UDP-порт 2456. Сервер не размещается на GitHub Pages.
 
 ## Сборка
 - В проект добавлены export presets для Linux/X11, Android ARM64 и Web.
