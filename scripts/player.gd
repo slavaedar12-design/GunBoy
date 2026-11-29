@@ -132,3 +132,16 @@ func respawn() -> void:
 	global_position = Vector3(0, 1, 16)
 	velocity = Vector3.ZERO
 	_apply_weapon()
+
+func apply_pickup(pickup_type: String, amount: int) -> bool:
+	match pickup_type:
+		"health":
+			if health >= 100: return false
+			health = mini(100, health + amount)
+		"armor":
+			if armor >= 100: return false
+			armor = mini(100, armor + amount)
+		"ammo":
+			if reserve >= 240: return false
+			reserve = mini(240, reserve + amount)
+	return true
