@@ -38,16 +38,16 @@ func _explode() -> void:
 		return
 	exploded = true
 	AudioManager.play_3d("bomb",self,global_position,-1.0)
-		for bot in get_tree().get_nodes_in_group("bots"):
-		var distance := global_position.distance_to(bot.global_position)
-		if distance < 8.0 and bot.has_method("take_damage") and str(bot.get("team")) != team:
-			var damage := maxi(1,int(base_damage*(1.0-distance/8.0)))
+	for bot in get_tree().get_nodes_in_group("bots"):
+		var bot_distance := global_position.distance_to(bot.global_position)
+		if bot_distance < 8.0 and bot.has_method("take_damage") and str(bot.get("team")) != team:
+			var damage := maxi(1,int(base_damage*(1.0-bot_distance/8.0)))
 			bot.take_damage(damage,team,true)
 	var player := get_tree().get_first_node_in_group("player")
 	if is_instance_valid(player) and str(player.get("team")) != team:
-		var distance := global_position.distance_to(player.global_position)
-		if distance < 8.0:
-			player.take_damage(maxi(1,int(base_damage*(1.0-distance/8.0))),team)
+		var player_distance := global_position.distance_to(player.global_position)
+		if player_distance < 8.0:
+			player.take_damage(maxi(1,int(base_damage*(1.0-player_distance/8.0))),team)
 	_create_blast_visual()
 	queue_free()
 
