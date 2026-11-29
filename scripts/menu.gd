@@ -167,7 +167,7 @@ func _open_case() -> void:
 
 func _show_profile() -> void:
 	var kd := float(ProfileData.kills) / maxf(1.0, float(ProfileData.deaths))
-	var subtitle := "%s\nУровень: %d   Опыт: %d\nКредиты: %d   MMR: %d\nУбийства: %d   Смерти: %d   K/D: %.2f\nПобеды: %d   Поражения: %d   Матчи: %d" % [ProfileData.nickname, ProfileData.level, ProfileData.xp, ProfileData.credits, ProfileData.rating, ProfileData.kills, ProfileData.deaths, kd, ProfileData.wins, ProfileData.losses, ProfileData.matches_played]
+	var subtitle := "%s\nУровень: %d   Опыт: %d\nКредиты: %d   MMR: %d\nУбийства: %d   Хедшоты: %d   Смерти: %d   K/D: %.2f\nПобеды: %d   Поражения: %d   Матчи: %d" % [ProfileData.nickname, ProfileData.level, ProfileData.xp, ProfileData.credits, ProfileData.rating, ProfileData.kills, ProfileData.headshots, ProfileData.deaths, kd, ProfileData.wins, ProfileData.losses, ProfileData.matches_played]
 	var column := _show_page("ПРОФИЛЬ", subtitle)
 	_add_button(column, "НАЗАД", _show_home)
 
