@@ -191,7 +191,8 @@ jobs:
       - name: Export Web build
         run: |
           mkdir -p build/web
-          godot --headless --path . --export-release "Web" build/web/index.html
+          godot --headless --editor --path . --quit
+          godot --headless --verbose --path . --export-release "Web" build/web/index.html
       - name: Upload Web build
         uses: actions/upload-artifact@v4
         with:
@@ -200,6 +201,7 @@ jobs:
           if-no-files-found: error
 
   deploy-web:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     needs: build-web
     runs-on: ubuntu-latest
     steps:
