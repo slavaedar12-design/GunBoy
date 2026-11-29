@@ -27,7 +27,14 @@ const WEAPON_STATS := {
 	"sniper_scout":{"damage":75,"rate":0.72,"range":180.0},
 	"shotgun_spas":{"damage":15,"rate":0.72,"range":28.0},
 	"shotgun_m1014":{"damage":13,"rate":0.58,"range":25.0},
-	"rifle_burst":{"damage":28,"rate":0.085,"range":120.0}
+	"rifle_burst":{"damage":28,"rate":0.085,"range":120.0},
+	"knife_default":{"damage":55,"rate":0.55,"range":2.6},
+	"pistol_fiveseven":{"damage":27,"rate":0.16,"range":78.0},
+	"smg_mp7":{"damage":26,"rate":0.07,"range":72.0},
+	"rifle_m4a4":{"damage":32,"rate":0.095,"range":130.0},
+	"rifle_galil":{"damage":30,"rate":0.10,"range":112.0},
+	"rifle_sg553":{"damage":33,"rate":0.105,"range":145.0},
+	"sniper_scar20":{"damage":70,"rate":0.28,"range":210.0}
 }
 
 func _ready() -> void:

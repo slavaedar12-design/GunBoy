@@ -91,6 +91,7 @@ func _show_home() -> void:
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — ЗАЩИТА", func(): _launch("Защита бомбы"))
 	_add_button(column, "СЕТЕВАЯ ИГРА", _show_online)
 	_add_button(column, "АРСЕНАЛ И МАГАЗИН", _show_armory)
+	_add_button(column, "ЭКИПИРОВКА И ЭКОНОМИКА", _show_equipment)
 	_add_button(column, "ИНВЕНТАРЬ И СКИНЫ", _show_inventory)
 	_add_button(column, "ОТКРЫТЬ КЕЙС — 700 КРЕДИТОВ", _open_case)
 	_add_button(column, "ПРОФИЛЬ И СТАТИСТИКА", _show_profile)
@@ -246,3 +247,39 @@ func _on_room_joined(info: Dictionary) -> void:
 	if is_instance_valid(manager):
 		close()
 		manager.start_mode("Онлайн")
+
+func _show_equipment() -> void:
+	var armor_owned := bool(ProfileData.equipment.get("armor",false))
+	var helmet_owned := bool(ProfileData.equipment.get("helmet",false))
+	var grenade_count := int(ProfileData.equipment.get("grenades",1))
+	var column := _show_page("ЭКИПИРОВКА", "Броня и гранаты покупаются за кредиты перед матчем. Броня поглощает часть урона, шлем снижает урон в голову.")
+	_add_button(column,"КЕВЛАР — 650 КР.",func():
+		if ProfileData.purchase_equipment("armor",650):
+			if is_instance_valid(manager) and is_instance_valid(manager.player):
+				manager.player.armor = 100
+			message = "Броня куплена"
+		_show_equipment()
+	,armor_owned)
+	_add_button(column,"КЕВЛАР + ШЛЕМ — 1000 КР.",func():
+		if ProfileData.purchase_equipment("helmet",1000):
+			if is_instance_valid(manager) and is_instance_valid(manager.player):
+				manager.player.armor = 100
+				manager.player.helmet = true
+			message = "Броня и шлем куплены"
+		_show_equipment()
+	,armor_owned and helmet_owned)
+	_add_button(column,"ДОПОЛНИТЕЛЬНАЯ ГРАНАТА — 300 КР.",func():
+		if ProfileData.purchase_equipment("grenade",300):
+			if is_instance_valid(manager) and is_instance_valid(manager.player):
+				manager.player.grenades = int(ProfileData.equipment.get("grenades",1))
+			message = "Граната куплена"
+		_show_equipment()
+	,grenade_count >= 2)
+	var balance := Label.new()
+	balance.text = "Кредиты: %d • Гранаты в раунде: %d" % [ProfileData.credits,grenade_count]
+	column.add_child(balance)
+	if not message.is_empty():
+		var note := Label.new()
+		note.text = message
+		column.add_child(note)
+	_add_button(column,"НАЗАД",_show_home)

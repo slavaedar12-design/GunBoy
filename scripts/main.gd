@@ -192,7 +192,7 @@ func _spawn_pickup() -> void:
 
 func register_kill() -> void:
 	kills += 1
-	ProfileData.add_kill()
+	ProfileData.add_kill(true)
 	score += 100
 	if game_mode == "Командный бой":
 		team_scores["blue"] += 1
@@ -350,8 +350,8 @@ func _on_network_world_state(state: Dictionary) -> void:
 			var server_kills := int(data.get("kills",network_kills))
 			var server_deaths := int(data.get("deaths",network_deaths))
 			if server_kills > network_kills:
-				ProfileData.kills += server_kills-network_kills
-				ProfileData.save_profile()
+				for kill_index in range(server_kills-network_kills):
+					ProfileData.add_kill(true)
 			if server_deaths > network_deaths:
 				for death_index in range(server_deaths-network_deaths):
 					ProfileData.add_death()

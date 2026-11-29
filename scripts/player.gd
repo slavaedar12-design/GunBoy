@@ -91,12 +91,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_R: _reload()
-			KEY_1: _switch_weapon(0)
-			KEY_2: _switch_weapon(1)
-			KEY_3: _switch_weapon(2)
-			KEY_4: _switch_weapon(3)
-			KEY_5: _switch_weapon(4)
-			KEY_6: _switch_weapon(5)
+			KEY_1: _switch_owned_slot(0)
+			KEY_2: _switch_owned_slot(1)
+			KEY_3: _switch_owned_slot(2)
+			KEY_4: _switch_owned_slot(3)
+			KEY_5: _switch_owned_slot(4)
+			KEY_6: _switch_owned_slot(5)
 			KEY_Q: _switch_owned_weapon(1)
 			KEY_G: _throw_grenade()
 
@@ -193,6 +193,14 @@ func _switch_weapon(index: int) -> void:
 	_save_ammo()
 	weapon_index = index
 	_apply_weapon()
+
+func _switch_owned_slot(slot: int) -> void:
+	var owned_indices: Array[int] = []
+	for i in range(weapons.size()):
+		if ProfileData.inventory.has(str(weapons[i].id)):
+			owned_indices.append(i)
+	if slot >= 0 and slot < owned_indices.size():
+		_switch_weapon(owned_indices[slot])
 
 func _switch_owned_weapon(direction: int) -> void:
 	for step in range(1, weapons.size() + 1):
