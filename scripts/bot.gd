@@ -187,7 +187,32 @@ func _path_direction(destination: Vector3, direct_direction: Vector3) -> Vector3
 			path.y = 0
 			if path.length() > 0.1:
 				return path.normalized()
-	return direct_direction.normalized()
+	var direction := direct_direction
+	direction.y = 0
+	if direction.length() < 0.1:
+		return Vector3.ZERO
+	direction = direction.normalized()
+	var origin := global_position + Vector3.UP*0.7
+	var space := get_world_3d().direct_space_state
+	var forward_query := PhysicsRayQueryParameters3D.create(origin,origin+direction*1.8)
+	forward_query.exclude = [self]
+	if space.intersect_ray(forward_query).is_empty():
+		return direction
+	var left := direction.rotated(Vector3.UP,PI*0.5)
+	var right := direction.rotated(Vector3.UP,-PI*0.5)
+	var left_query := PhysicsRayQueryParameters3D.create(origin,origin+left*1.8+direction*0.5)
+	left_query.exclude = [self]
+	var right_query := PhysicsRayQueryParameters3D.create(origin,origin+right*1.8+direction*0.5)
+	right_query.exclude = [self]
+	var left_clear := space.intersect_ray(left_query).is_empty()
+	var right_clear := space.intersect_ray(right_query).is_empty()
+	if left_clear and right_clear:
+		return (direction*0.35+(left if randf() < 0.5 else right)*0.9).normalized()
+	if left_clear:
+		return (direction*0.35+left*0.9).normalized()
+	if right_clear:
+		return (direction*0.35+right*0.9).normalized()
+	return -direction
 
 func _has_line_of_sight(candidate: Node3D) -> bool:
 	if not is_instance_valid(candidate):
