@@ -5,6 +5,7 @@ const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const REMOTE_SCRIPT = preload("res://scripts/remote_avatar.gd")
+const MINIMAP_SCRIPT = preload("res://scripts/minimap.gd")
 const MAP_SCENES = [preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/inferno.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/winter.tscn"), preload("res://scenes/maps/urban.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
 var player: CharacterBody3D
 var score := 0
@@ -32,6 +33,9 @@ var online_room_id := ""
 var online_mode := "Обычный 5v5"
 var network_kills := 0
 var network_deaths := 0
+var scoreboard_panel: PanelContainer
+var scoreboard_label: Label
+var scoreboard_refresh_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -75,9 +79,23 @@ func _process(delta: float) -> void:
 	if pickup_timer <= 0.0:
 		pickup_timer = 18.0
 		_spawn_pickup()
+	if is_instance_valid(scoreboard_panel) and scoreboard_panel.visible:
+		scoreboard_refresh_timer -= delta
+		if scoreboard_refresh_timer <= 0.0:
+			scoreboard_refresh_timer = 0.5
+			_refresh_scoreboard()
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.keycode == KEY_TAB:
+		if event.pressed:
+			_refresh_scoreboard()
+			if is_instance_valid(scoreboard_panel):
+				scoreboard_panel.visible = true
+		elif is_instance_valid(scoreboard_panel):
+			scoreboard_panel.visible = false
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and not get_tree().paused:
 		menu_ui.open()
 		return
@@ -459,8 +477,41 @@ func _build_hud() -> void:
 	layer.add_child(cross)
 	var mobile_controls := MOBILE_SCRIPT.new()
 	layer.add_child(mobile_controls)
-	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Боты | F4 Команды | F6 Атака | F7 Защита | E Бомба | F5 Рестарт | M Карта"
+	var minimap := MINIMAP_SCRIPT.new()
+	layer.add_child(minimap)
+	scoreboard_panel = PanelContainer.new()
+	scoreboard_panel.set_anchors_preset(Control.PRESET_CENTER)
+	scoreboard_panel.position = Vector2(-310,-220)
+	scoreboard_panel.custom_minimum_size = Vector2(620,440)
+	scoreboard_panel.visible = false
+	layer.add_child(scoreboard_panel)
+	scoreboard_label = Label.new()
+	scoreboard_label.add_theme_font_size_override("font_size",18)
+	scoreboard_label.add_theme_color_override("font_color",Color(0.9,0.95,1.0))
+	scoreboard_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	scoreboard_panel.add_child(scoreboard_label)
+	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Боты | F4 Команды | F6 Атака | F7 Защита | E Бомба | TAB Таблица | F5 Рестарт | M Карта"
 	_update_hud()
+
+func _refresh_scoreboard() -> void:
+	if not is_instance_valid(scoreboard_label):
+		return
+	var lines: Array[String] = [
+		"GUNBOY  •  ТАБЛИЦА ИГРОКОВ",
+		"Режим: %s    Карта: %s" % [game_mode,map_name],
+		"СИНИЕ: %d       КРАСНЫЕ: %d" % [int(team_scores["blue"]),int(team_scores["red"])],
+		""
+	]
+	if NetworkClient.is_online():
+		for member in NetworkClient.room_info.get("players",[]):
+			lines.append("%-7s  %-20s  Фраги: %d" % [str(member.get("team","?")).to_upper(),str(member.get("nickname","Player")),int(member.get("kills",0))])
+	else:
+		lines.append("BLUE   %-20s  Фраги: %d" % [ProfileData.nickname,kills])
+		for bot in get_tree().get_nodes_in_group("bots"):
+			lines.append("%-7s  %-20s  HP: %d" % [str(bot.get("team","red")).to_upper(),str(bot.name),int(bot.get("health",0))])
+	if lines.size() <= 4:
+		lines.append("Ожидание игроков...")
+	scoreboard_label.text = "\n".join(lines)
 
 func _update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):
