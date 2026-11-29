@@ -33,7 +33,7 @@ static func get_weapon(id: String) -> Dictionary:
 			return item.duplicate(true)
 	return DATA[0].duplicate(true)
 
-static func build_view_model(parent: Node3D, weapon_id: String) -> Node3D:
+static func build_view_model(parent: Node3D, weapon_id: String, skin_id: String = "default") -> Node3D:
 	var data := get_weapon(weapon_id)
 	var root := Node3D.new()
 	root.name = "WeaponViewModel"
@@ -41,6 +41,11 @@ static func build_view_model(parent: Node3D, weapon_id: String) -> Node3D:
 	parent.add_child(root)
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = data.color
+	match skin_id:
+		"camo_forest": body_mat.albedo_color = Color(0.20,0.38,0.20)
+		"neon_pulse": body_mat.albedo_color = Color(0.08,0.88,0.95)
+		"crimson_edge": body_mat.albedo_color = Color(0.72,0.08,0.12)
+		"golden_core": body_mat.albedo_color = Color(0.92,0.65,0.12)
 	body_mat.metallic = 0.62
 	body_mat.roughness = 0.34
 	var dark_mat := StandardMaterial3D.new()

@@ -157,7 +157,8 @@ func _apply_weapon() -> void:
 	if is_instance_valid(camera):
 		if is_instance_valid(view_model):
 			view_model.queue_free()
-		view_model = WeaponCatalogScript.build_view_model(camera, weapon_id)
+		var skin_id := str(ProfileData.equipped_skins.get(weapon_id,"default"))
+		view_model = WeaponCatalogScript.build_view_model(camera, weapon_id, skin_id)
 
 func _switch_weapon(index: int) -> void:
 	if index < 0 or index >= weapons.size():
