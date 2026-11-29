@@ -56,6 +56,7 @@ jump={
 [autoload]
 ProfileData="*res://scripts/profile_data.gd"
 NetworkClient="*res://scripts/network_client.gd"
+AudioManager="*res://scripts/audio_manager.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

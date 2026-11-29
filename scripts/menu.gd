@@ -71,7 +71,10 @@ func _add_button(parent: VBoxContainer, caption: String, action: Callable, disab
 	button.custom_minimum_size = Vector2(420, 42)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.disabled = disabled
-	button.pressed.connect(action)
+	button.pressed.connect(func():
+		AudioManager.play_ui()
+		action.call()
+	)
 	parent.add_child(button)
 	return button
 

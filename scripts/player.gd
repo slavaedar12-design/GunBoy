@@ -29,6 +29,7 @@ var recoil_return := Vector2.ZERO
 var view_model: Node3D
 var muzzle_light: OmniLight3D
 var network_sync_timer := 0.0
+var footstep_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -125,6 +126,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	if Input.is_action_just_pressed("jump") and is_on_floor() and not crouched:
 		velocity.y = JUMP_VELOCITY
+		AudioManager.play_3d("jump",self,global_position)
 	crouched = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_CTRL)
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
@@ -136,6 +138,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, WALK_SPEED)
 		velocity.z = move_toward(velocity.z, 0, WALK_SPEED)
 	move_and_slide()
+	footstep_timer -= delta
+	if is_on_floor() and Vector2(velocity.x,velocity.z).length() > 1.0 and footstep_timer <= 0.0:
+		footstep_timer = 0.38 if Vector2(velocity.x,velocity.z).length() < 6.0 else 0.26
+		AudioManager.play_3d("footstep",self,global_position,-12.0)
 
 func _current_weapon() -> Dictionary:
 	return weapons[weapon_index]
@@ -195,6 +201,7 @@ func _shoot() -> void:
 		return
 	var weapon: Dictionary = _current_weapon()
 	shot_cooldown = float(weapon.rate)
+	AudioManager.play_3d("shot",self,camera.global_position,-3.0)
 	ammo -= 1
 	_save_ammo()
 	var spread := float(weapon.spread) * (0.42 if aiming else 1.0)
@@ -231,6 +238,7 @@ func _reload() -> void:
 	if reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
 		return
 	reloading = true
+	AudioManager.play_3d("reload",self,global_position,-7.0)
 	reload_token += 1
 	var this_token := reload_token
 	await get_tree().create_timer(float(_current_weapon().reload)).timeout
@@ -244,6 +252,7 @@ func _reload() -> void:
 	reloading = false
 
 func take_damage(amount: int, attacker_team: String = "red") -> void:
+	AudioManager.play_3d("hit",self,global_position,-4.0)
 	var absorbed := mini(armor, int(amount * 0.65))
 	armor -= absorbed
 	health = max(0, health - (amount - absorbed))

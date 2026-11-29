@@ -168,6 +168,7 @@ func _fire_at_target(candidate: Node3D) -> void:
 	var from := global_position + Vector3.UP * 0.65
 	var to := candidate.global_position + Vector3.UP * 0.5
 	var spread: float = [0.075,0.045,0.025][clampi(difficulty,0,2)]
+	AudioManager.play_3d("bot_shot",self,global_position,-9.0)
 	var aim := (to-from).normalized()
 	aim += Vector3(randf_range(-spread,spread),randf_range(-spread,spread),randf_range(-spread,spread))
 	var query := PhysicsRayQueryParameters3D.create(from,from+aim.normalized()*attack_range)
