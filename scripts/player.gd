@@ -35,6 +35,7 @@ var muzzle_light: OmniLight3D
 var network_sync_timer := 0.0
 var grenades := 2
 var footstep_timer := 0.0
+var inspecting := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -99,6 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_6: _switch_owned_slot(5)
 			KEY_Q: _switch_owned_weapon(1)
 			KEY_G: _throw_grenade()
+			KEY_F: _inspect_weapon()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
@@ -121,10 +123,13 @@ func _process(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 12.0))
 	var target_y := 0.38 if crouched else 0.62
 	camera.position.y = lerpf(camera.position.y, target_y, minf(1.0, delta * 12.0))
-	if is_instance_valid(view_model):
+	if is_instance_valid(view_model) and not inspecting and not reloading:
 		var target_pos := Vector3(0.28, -0.25, -0.58) if not aiming else Vector3(0.08, -0.19, -0.48)
-		view_model.position = view_model.position.lerp(target_pos, minf(1.0, delta * 14.0))
-		view_model.rotation.x = lerpf(view_model.rotation.x, 0.0, minf(1.0, delta * 10.0))
+		var movement_amount := clampf(Vector2(velocity.x,velocity.z).length()/SPRINT_SPEED,0.0,1.0)
+		var bob_phase := float(Time.get_ticks_msec())*0.012
+		var weapon_bob := Vector3(sin(bob_phase)*0.012,absf(cos(bob_phase))*0.012,0.0)*movement_amount
+		view_model.position = view_model.position.lerp(target_pos+weapon_bob,minf(1.0,delta*14.0))
+		view_model.rotation.x = lerpf(view_model.rotation.x,0.0,minf(1.0,delta*10.0))
 
 func look_by_touch(relative: Vector2) -> void:
 	if not is_instance_valid(camera):
@@ -167,6 +172,7 @@ func _save_ammo() -> void:
 	reserve_cache[weapon_id] = reserve
 
 func _apply_weapon() -> void:
+	inspecting = false
 	if weapons.is_empty():
 		return
 	var data: Dictionary = _current_weapon()
@@ -221,7 +227,7 @@ func equip_weapon_by_id(id: String) -> bool:
 	return false
 
 func _shoot() -> void:
-	if shot_cooldown > 0.0 or ammo <= 0 or reloading or health <= 0 or get_tree().paused:
+	if shot_cooldown > 0.0 or ammo <= 0 or reloading or inspecting or health <= 0 or get_tree().paused:
 		return
 	var weapon: Dictionary = _current_weapon()
 	shot_cooldown = float(weapon.rate)
@@ -282,9 +288,14 @@ func _throw_grenade() -> void:
 	AudioManager.play_3d("reload",self,global_position,-8.0)
 
 func _reload() -> void:
-	if str(_current_weapon().type) == "Нож" or reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
+	if str(_current_weapon().type) == "Нож" or reloading or inspecting or ammo >= int(_current_weapon().mag) or reserve <= 0:
 		return
 	reloading = true
+	inspecting = true
+	if is_instance_valid(view_model):
+		var reload_tween := create_tween()
+		reload_tween.tween_property(view_model,"position",Vector3(0.30,-0.43,-0.48),0.22)
+		reload_tween.parallel().tween_property(view_model,"rotation",Vector3(-0.28,0.0,0.08),0.22)
 	AudioManager.play_3d("reload",self,global_position,-7.0)
 	reload_token += 1
 	var this_token := reload_token
@@ -297,6 +308,26 @@ func _reload() -> void:
 	reserve -= amount
 	_save_ammo()
 	reloading = false
+	inspecting = false
+	_animate_weapon_idle()
+
+func _inspect_weapon() -> void:
+	if inspecting or reloading or not is_instance_valid(view_model) or str(_current_weapon().type) == "Нож":
+		return
+	inspecting = true
+	var tween := create_tween()
+	tween.tween_property(view_model,"rotation",Vector3(-0.42,0.34,0.68),0.28)
+	tween.parallel().tween_property(view_model,"position",Vector3(0.34,-0.40,-0.52),0.28)
+	tween.tween_property(view_model,"rotation",Vector3.ZERO,0.32)
+	tween.parallel().tween_property(view_model,"position",Vector3(0.28,-0.25,-0.58),0.32)
+	tween.finished.connect(func(): inspecting = false)
+
+func _animate_weapon_idle() -> void:
+	if not is_instance_valid(view_model):
+		return
+	var tween := create_tween()
+	tween.tween_property(view_model,"rotation",Vector3.ZERO,0.18)
+	tween.parallel().tween_property(view_model,"position",Vector3(0.28,-0.25,-0.58),0.18)
 
 func take_damage(amount: int, attacker_team: String = "red", is_headshot: bool = false) -> void:
 	AudioManager.play_3d("hit",self,global_position,-4.0)
