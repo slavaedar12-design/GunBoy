@@ -22,7 +22,8 @@ func _ready() -> void:
 	var manager := get_tree().get_first_node_in_group("game_manager")
 	if manager:
 		difficulty = int(manager.get("bot_difficulty"))
-	move_speed = [2.0, 2.8, 3.5][clampi(difficulty,0,2)]
+	move_speed = [1.8,2.2,2.7,3.2,3.7][clampi(difficulty,0,4)]
+	health = [75,85,100,115,130][clampi(difficulty,0,4)]
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
 	capsule.height = 1.8
@@ -114,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		if magazine <= 0:
 			reload_timer = 1.8
 		else:
-			attack_timer = [1.35,0.9,0.62][clampi(difficulty,0,2)]
+			attack_timer = [1.7,1.3,0.95,0.72,0.52][clampi(difficulty,0,4)]
 			magazine -= 1
 			_fire_at_target(target)
 
@@ -168,7 +169,7 @@ func _has_line_of_sight(candidate: Node3D) -> bool:
 func _fire_at_target(candidate: Node3D) -> void:
 	var from := global_position + Vector3.UP * 0.65
 	var to := candidate.global_position + Vector3.UP * 0.5
-	var spread: float = [0.075,0.045,0.025][clampi(difficulty,0,2)]
+	var spread: float = [0.12,0.09,0.065,0.04,0.022][clampi(difficulty,0,4)]
 	AudioManager.play_3d("bot_shot",self,global_position,-9.0)
 	var aim := (to-from).normalized()
 	aim += Vector3(randf_range(-spread,spread),randf_range(-spread,spread),randf_range(-spread,spread))
@@ -176,7 +177,7 @@ func _fire_at_target(candidate: Node3D) -> void:
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider == candidate and candidate.has_method("take_damage"):
-		candidate.take_damage([5,8,12][clampi(difficulty,0,2)],team,false)
+		candidate.take_damage([3,5,7,9,12][clampi(difficulty,0,4)],team,false)
 
 func _move_toward(destination: Vector3, delta: float) -> void:
 	var direction := _path_direction(destination,destination-global_position)

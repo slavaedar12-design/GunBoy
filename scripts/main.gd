@@ -21,7 +21,7 @@ var map_root: Node3D
 var map_index := 0
 var map_name := "Старый квартал"
 var sun_light: DirectionalLight3D
-var bot_difficulty := 1
+var bot_difficulty := 2
 var team_scores := {"blue":0,"red":0}
 var bomb_planted := false
 var bomb_timer := 35.0
