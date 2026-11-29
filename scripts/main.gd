@@ -370,6 +370,16 @@ func _on_network_room_joined(info: Dictionary) -> void:
 func _on_network_room_updated(info: Dictionary) -> void:
 	online_room_id = str(info.get("id",online_room_id))
 	online_mode = str(info.get("mode",online_mode))
+	if bool(info.get("started",false)) and round_over:
+		round_over = false
+		kills = 0
+		score = 0
+		team_scores = {"blue":0,"red":0}
+		network_kills = 0
+		network_deaths = 0
+		match_time = float(info.get("time_left",300.0))
+		if is_instance_valid(player):
+			player.respawn()
 	if is_instance_valid(status_label):
 		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
 
