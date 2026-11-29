@@ -55,7 +55,7 @@ func _now() -> float:
 func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String) -> void:
 	var room_id := "GB-%04d" % next_room_number
 	next_room_number += 1
-	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"created":_now()}
+	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"created":_now()}
 	_join_room(peer_id,room_id,nickname)
 
 func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
@@ -132,7 +132,7 @@ func _broadcast_world_states() -> void:
 		var room: Dictionary = rooms[room_id]
 		if not room.started:
 			continue
-		var snapshot := {"room_id":room_id,"players":[]}
+		var snapshot := {"room_id":room_id,"players":[],"scores":room.scores}
 		for peer_id in room.players:
 			if players.has(peer_id):
 				var p: Dictionary = players[peer_id]
@@ -161,6 +161,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 		player_data.health = 100
 		players[peer_id] = player_data
 	room.started = false
+	room.scores = {"blue":0,"red":0}
 	_broadcast_room_info(room_id)
 
 @rpc("any_peer","call_remote","reliable")
@@ -247,9 +248,13 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 			victim.position = Vector3(randf_range(-4,4),0,12 if victim.team == "blue" else -12)
 			players[shooter_id] = shooter
 			players[best_target] = victim
-			var frag_limit := 10 if str(rooms[room_id].mode) == "Дуэль 1 на 1" else MATCH_FRAG_LIMIT
-			if shooter.kills >= frag_limit:
-				_finish_match(room_id,shooter.team)
+			if str(rooms[room_id].mode) == "Дуэль 1 на 1":
+				if shooter.kills >= 10:
+					_finish_match(room_id,shooter.team)
+			else:
+				rooms[room_id].scores[shooter.team] += 1
+				if int(rooms[room_id].scores[shooter.team]) >= 30:
+					_finish_match(room_id,shooter.team)
 
 @rpc("authority","call_remote","reliable")
 func client_room_joined(_info: Dictionary) -> void:
