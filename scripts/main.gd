@@ -326,6 +326,7 @@ func _on_network_world_state(state: Dictionary) -> void:
 	for data in state.get("players",[]):
 		var peer_id := str(data.get("id",""))
 		if peer_id == str(multiplayer.get_unique_id()):
+			kills = int(data.get("kills",kills))
 			continue
 		seen.append(peer_id)
 		if not remote_avatars.has(peer_id):
@@ -341,6 +342,9 @@ func _on_network_world_state(state: Dictionary) -> void:
 
 func _on_network_match_result(result: Dictionary) -> void:
 	round_over = true
+	var won := str(result.get("winner","")) == str(player.get("team"))
+	var match_kills := int(result.get("kills",kills))
+	ProfileData.finish_match(won,"Онлайн",match_kills)
 	status_label.text = "ОНЛАЙН-МАТЧ ЗАВЕРШЁН — победитель: %s" % str(result.get("winner","?"))
 
 func _build_menu() -> void:
