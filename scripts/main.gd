@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 			round_over = true
 			ProfileData.finish_match(game_mode == "Закладка бомбы",game_mode,kills)
 			status_label.text = "БОМБА ВЗОРВАНА — ПОБЕДА АТАКУЮЩИХ"
-	if not ["Тренировка","Свободная тренировка","Тренировка стрельбы"].has(game_mode) and not round_over:
+	if not ["Тренировка","Свободная тренировка","Тренировка стрельбы","Онлайн"].has(game_mode) and not round_over:
 		match_time = maxf(0.0, match_time - delta)
 		if match_time <= 0.0:
 			round_over = true
@@ -359,6 +359,8 @@ func _on_network_world_state(state: Dictionary) -> void:
 	var seen: Array[String] = []
 	if state.has("scores"):
 		team_scores = state.get("scores")
+	if state.has("time_left"):
+		match_time = float(state.get("time_left",match_time))
 	for data in state.get("players",[]):
 		var peer_id := str(data.get("id",""))
 		if peer_id == str(multiplayer.get_unique_id()):
@@ -394,9 +396,11 @@ func _on_network_world_state(state: Dictionary) -> void:
 
 func _on_network_match_result(result: Dictionary) -> void:
 	round_over = true
-	var won := str(result.get("winner","")) == str(player.get("team"))
+	var winner := str(result.get("winner",""))
+	var won := winner == str(player.get("team"))
 	var match_kills := int(result.get("kills",kills))
-	ProfileData.finish_match(won,online_mode,match_kills)
+	if winner != "draw":
+		ProfileData.finish_match(won,online_mode,match_kills)
 	status_label.text = "ОНЛАЙН-МАТЧ ЗАВЕРШЁН — победитель: %s" % str(result.get("winner","?"))
 
 func _build_menu() -> void:

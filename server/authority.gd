@@ -62,7 +62,7 @@ func _now() -> float:
 func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String) -> void:
 	var room_id := "GB-%04d" % next_room_number
 	next_room_number += 1
-	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"created":_now()}
+	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"started_at":0.0,"created":_now()}
 	_join_room(peer_id,room_id,nickname)
 
 func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
@@ -92,6 +92,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
 	room.players.append(peer_id)
 	if room.players.size() >= _required_players(room):
 		room.started = true
+		room.started_at = _now()
 		_assign_teams(room)
 	_broadcast_room_info(room_id)
 
@@ -116,7 +117,7 @@ func _room_snapshot(room: Dictionary) -> Dictionary:
 		if players.has(peer_id):
 			var p: Dictionary = players[peer_id]
 			members.append({"id":peer_id,"nickname":p.nickname,"team":p.team,"kills":p.kills})
-	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"mode":room.mode,"players":members}
+	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"mode":room.mode,"time_left":maxf(0.0,300.0-(_now()-float(room.get("started_at",_now())))),"players":members}
 
 func _leave_peer(peer_id: int) -> void:
 	if not players.has(peer_id):
@@ -168,6 +169,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 		player_data.health = 100
 		players[peer_id] = player_data
 	room.started = false
+	room.started_at = 0.0
 	room.scores = {"blue":0,"red":0}
 	_broadcast_room_info(room_id)
 
