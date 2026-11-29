@@ -14,11 +14,21 @@ var button_actions := {
 	"grenade":Vector2(0.46,0.63)
 }
 var button_radius := 48.0
+var button_scale := 1.0
+var joystick_scale := 1.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = OS.has_feature("mobile")
+	add_to_group("mobile_controls")
+	apply_settings()
+	queue_redraw()
+
+func apply_settings() -> void:
+	button_scale = clampf(float(ProfileData.settings.get("button_scale",1.0)),0.7,1.5)
+	joystick_scale = clampf(float(ProfileData.settings.get("joystick_scale",1.0)),0.7,1.5)
+	button_radius = 48.0*button_scale
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
@@ -58,7 +68,7 @@ func _begin_touch(index: int, position: Vector2) -> void:
 	queue_redraw()
 
 func _update_joystick(position: Vector2) -> void:
-	var radius := 68.0
+	var radius := 68.0*joystick_scale
 	joystick_value = (position - joystick_center) / radius
 	if joystick_value.length() > 1.0:
 		joystick_value = joystick_value.normalized()
@@ -90,9 +100,9 @@ func _draw() -> void:
 	if not visible:
 		return
 	var base := Vector2(size.x * 0.16,size.y * 0.78)
-	draw_circle(base,72.0,Color(0.1,0.15,0.22,0.34))
-	draw_arc(base,72.0,0.0,TAU,48,Color(0.65,0.8,0.95,0.55),3.0)
-	draw_circle(base+joystick_value*38.0,34.0,Color(0.45,0.75,0.95,0.48))
+	draw_circle(base,72.0*joystick_scale,Color(0.1,0.15,0.22,0.34))
+	draw_arc(base,72.0*joystick_scale,0.0,TAU,48,Color(0.65,0.8,0.95,0.55),3.0)
+	draw_circle(base+joystick_value*38.0*joystick_scale,34.0*joystick_scale,Color(0.45,0.75,0.95,0.48))
 	for action in button_actions:
 		var center := Vector2(button_actions[action].x*size.x,button_actions[action].y*size.y)
 		var active := Input.is_action_pressed(action)

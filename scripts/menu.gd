@@ -180,6 +180,8 @@ func _show_profile() -> void:
 func _show_settings() -> void:
 	var quality := str(ProfileData.settings.get("quality","Performance"))
 	var sensitivity := float(ProfileData.settings.get("sensitivity",1.0))
+	var button_scale := float(ProfileData.settings.get("button_scale",1.0))
+	var joystick_scale := float(ProfileData.settings.get("joystick_scale",1.0))
 	var column := _show_page("НАСТРОЙКИ", "Качество: %s\nЧувствительность мыши: %.2f" % [quality, sensitivity])
 	_add_button(column, "ПЕРЕКЛЮЧИТЬ ГРАФИКУ", func():
 		ProfileData.set_setting("quality", "High Quality" if quality == "Performance" else "Performance")
@@ -192,6 +194,26 @@ func _show_settings() -> void:
 	)
 	_add_button(column, "ЧУВСТВИТЕЛЬНОСТЬ −", func():
 		ProfileData.set_setting("sensitivity", maxf(0.2, sensitivity - 0.1))
+		_show_settings()
+	)
+	_add_button(column, "КНОПКИ +", func():
+		ProfileData.set_setting("button_scale",minf(1.5,button_scale+0.1))
+		get_tree().call_group("mobile_controls","apply_settings")
+		_show_settings()
+	)
+	_add_button(column, "КНОПКИ −", func():
+		ProfileData.set_setting("button_scale",maxf(0.7,button_scale-0.1))
+		get_tree().call_group("mobile_controls","apply_settings")
+		_show_settings()
+	)
+	_add_button(column, "ДЖОЙСТИК +", func():
+		ProfileData.set_setting("joystick_scale",minf(1.5,joystick_scale+0.1))
+		get_tree().call_group("mobile_controls","apply_settings")
+		_show_settings()
+	)
+	_add_button(column, "ДЖОЙСТИК −", func():
+		ProfileData.set_setting("joystick_scale",maxf(0.7,joystick_scale-0.1))
+		get_tree().call_group("mobile_controls","apply_settings")
 		_show_settings()
 	)
 	_add_button(column, "НАЗАД", _show_home)
