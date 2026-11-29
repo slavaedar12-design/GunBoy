@@ -47,6 +47,17 @@ jobs:
           godot --headless --editor --path server --quit > /tmp/godot-server.log 2>&1 || { cat /tmp/godot-server.log; exit 1; }
           cat /tmp/godot-server.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-server.log; then exit 1; fi
+      - name: Test live client-to-server room creation
+        run: |
+          set -eu
+          godot --headless --path server > /tmp/gunboy-server-runtime.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          sleep 1
+          godot --headless --path . res://tests/network_smoke_test.tscn > /tmp/gunboy-network-client.log 2>&1 || { cat /tmp/gunboy-network-client.log; cat /tmp/gunboy-server-runtime.log; exit 1; }
+          cat /tmp/gunboy-network-client.log
+          grep -q "GunBoy network smoke test passed" /tmp/gunboy-network-client.log
+          grep -q "listening on UDP 2456" /tmp/gunboy-server-runtime.log
 
   build-server:
     needs: validate
