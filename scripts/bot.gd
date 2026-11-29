@@ -1,25 +1,36 @@
 extends CharacterBody3D
 
 var health := 100
-var move_speed := 2.4
-var attack_range := 24.0
+var move_speed := 2.8
+var attack_range := 28.0
 var attack_timer := 0.0
 var strafe_timer := 0.0
 var strafe_dir := 1.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var player: Node3D
+var team := "red"
+var target: Node3D
+var target_refresh := 0.0
+var reload_timer := 0.0
+var magazine := 24
+var difficulty := 1
+var navigation_agent: NavigationAgent3D
+var defuse_timer := 0.0
+var plant_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("bots")
-	player = get_tree().get_first_node_in_group("player")
+	var manager := get_tree().get_first_node_in_group("game_manager")
+	if manager:
+		difficulty = int(manager.bot_difficulty)
+	move_speed = [2.0, 2.8, 3.5][clampi(difficulty,0,2)]
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
 	capsule.height = 1.8
 	var body_mesh := MeshInstance3D.new()
 	body_mesh.mesh = capsule
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.78, 0.20, 0.14)
-	mat.roughness = 0.65
+	mat.albedo_color = Color(0.82,0.19,0.13) if team == "red" else Color(0.12,0.38,0.9)
+	mat.roughness = 0.58
 	body_mesh.material_override = mat
 	add_child(body_mesh)
 	var collision := CollisionShape3D.new()
@@ -28,52 +39,155 @@ func _ready() -> void:
 	shape.height = 1.8
 	collision.shape = shape
 	add_child(collision)
+	navigation_agent = NavigationAgent3D.new()
+	navigation_agent.path_desired_distance = 0.6
+	navigation_agent.target_desired_distance = 1.3
+	navigation_agent.radius = 0.42
+	add_child(navigation_agent)
+	target = _find_target()
 
 func _physics_process(delta: float) -> void:
-	if not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player")
-		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	var to_player := player.global_position - global_position
-	to_player.y = 0
-	var distance := to_player.length()
+	target_refresh -= delta
+	if target_refresh <= 0.0 or not _is_enemy(target):
+		target_refresh = 0.35
+		target = _find_target()
+	var manager := get_tree().get_first_node_in_group("game_manager")
+	if manager and manager.game_mode == "Защита бомбы" and team == "blue" and not manager.bomb_planted:
+		var site := manager.get_nearest_bomb_site(global_position)
+		var to_site := site - global_position
+		to_site.y = 0
+		if to_site.length() < 2.8:
+			plant_timer += delta
+			if plant_timer >= 2.8:
+				manager.plant_bomb(global_position)
+				plant_timer = 0.0
+		else:
+			plant_timer = 0.0
+			_move_toward(site, delta)
+			return
+	if manager and manager.bomb_planted and team == "red":
+		var bomb_pos: Vector3 = manager.bomb_position
+		var to_bomb := bomb_pos - global_position
+		to_bomb.y = 0
+		if to_bomb.length() < 2.0:
+			defuse_timer += delta
+			if defuse_timer >= 4.0:
+				manager.defuse_bomb("bot")
+				defuse_timer = 0.0
+		else:
+			defuse_timer = 0.0
+			_move_toward(bomb_pos, delta)
+			return
+	if not is_instance_valid(target):
+		velocity.x = move_toward(velocity.x,0,move_speed)
+		velocity.z = move_toward(velocity.z,0,move_speed)
+		move_and_slide()
+		return
+	var to_target := target.global_position - global_position
+	to_target.y = 0
+	var distance := to_target.length()
 	if distance > 0.1:
-		look_at(global_position + to_player, Vector3.UP)
+		look_at(global_position + to_target, Vector3.UP)
 	strafe_timer -= delta
 	if strafe_timer <= 0.0:
-		strafe_timer = randf_range(1.0, 2.5)
+		strafe_timer = randf_range(0.8,2.0)
 		strafe_dir = -1.0 if randf() < 0.5 else 1.0
 	var move_dir := Vector3.ZERO
-	if distance > 8.0:
-		move_dir = to_player.normalized()
-	elif distance < 4.0:
-		move_dir = -to_player.normalized()
+	if distance > 10.0:
+		move_dir = _path_direction(target.global_position, to_target)
+	elif distance < 5.0:
+		move_dir = -to_target.normalized()
 	else:
-		move_dir = global_transform.basis.x * strafe_dir * 0.65
+		move_dir = global_transform.basis.x * strafe_dir * 0.7
 	velocity.x = move_dir.x * move_speed
 	velocity.z = move_dir.z * move_speed
 	move_and_slide()
 	attack_timer -= delta
-	if distance < attack_range and attack_timer <= 0.0 and _has_line_of_sight():
-		attack_timer = randf_range(0.8, 1.35)
-		if player.has_method("take_damage"):
-			player.take_damage(8)
+	if reload_timer > 0.0:
+		reload_timer -= delta
+		if reload_timer <= 0.0:
+			magazine = 24
+	if distance < attack_range and attack_timer <= 0.0 and reload_timer <= 0.0 and _has_line_of_sight(target):
+		if magazine <= 0:
+			reload_timer = 1.8
+		else:
+			attack_timer = [1.35,0.9,0.62][clampi(difficulty,0,2)]
+			magazine -= 1
+			_fire_at_target(target)
 
-func _has_line_of_sight() -> bool:
+func _is_enemy(candidate: Node3D) -> bool:
+	if not is_instance_valid(candidate):
+		return false
+	if candidate == get_tree().get_first_node_in_group("player"):
+		return team != "blue"
+	return candidate.is_in_group("bots") and candidate.team != team
+
+func _find_target() -> Node3D:
+	var nearest: Node3D
+	var best_distance := INF
+	var candidates: Array = []
+	var player_node := get_tree().get_first_node_in_group("player")
+	if is_instance_valid(player_node):
+		candidates.append(player_node)
+	for bot in get_tree().get_nodes_in_group("bots"):
+		if bot != self:
+			candidates.append(bot)
+	for candidate in candidates:
+		if not _is_enemy(candidate):
+			continue
+		var distance := global_position.distance_to(candidate.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = candidate
+	return nearest
+
+func _path_direction(destination: Vector3, direct_direction: Vector3) -> Vector3:
+	if is_instance_valid(navigation_agent) and navigation_agent.get_navigation_map().is_valid():
+		navigation_agent.target_position = destination
+		if not navigation_agent.is_navigation_finished():
+			var next_point := navigation_agent.get_next_path_position()
+			var path := next_point - global_position
+			path.y = 0
+			if path.length() > 0.1:
+				return path.normalized()
+	return direct_direction.normalized()
+
+func _has_line_of_sight(candidate: Node3D) -> bool:
+	if not is_instance_valid(candidate):
+		return false
 	var from := global_position + Vector3.UP * 0.65
-	var to := player.global_position + Vector3.UP * 0.5
-	var query := PhysicsRayQueryParameters3D.create(from, to)
+	var to := candidate.global_position + Vector3.UP * 0.5
+	var query := PhysicsRayQueryParameters3D.create(from,to)
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.is_empty() or hit.collider == player
+	return hit.is_empty() or hit.collider == candidate
 
-func take_damage(amount: int) -> void:
+func _fire_at_target(candidate: Node3D) -> void:
+	var from := global_position + Vector3.UP * 0.65
+	var to := candidate.global_position + Vector3.UP * 0.5
+	var spread := [0.075,0.045,0.025][clampi(difficulty,0,2)]
+	var aim := (to-from).normalized()
+	aim += Vector3(randf_range(-spread,spread),randf_range(-spread,spread),randf_range(-spread,spread))
+	var query := PhysicsRayQueryParameters3D.create(from,from+aim.normalized()*attack_range)
+	query.exclude = [self]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit and hit.collider == candidate and candidate.has_method("take_damage"):
+		candidate.take_damage([5,8,12][clampi(difficulty,0,2)],team)
+
+func _move_toward(destination: Vector3, delta: float) -> void:
+	var direction := _path_direction(destination,destination-global_position)
+	velocity.x = direction.x * move_speed
+	velocity.z = direction.z * move_speed
+	move_and_slide()
+
+func take_damage(amount: int, attacker_team: String = "blue") -> void:
 	health -= amount
 	if health <= 0:
 		var manager := get_tree().get_first_node_in_group("game_manager")
 		if manager:
-			manager.register_kill()
+			manager.register_bot_kill(attacker_team,team)
 		queue_free()
 		if manager:
-			manager.call_deferred("_spawn_bot", randi_range(0, 5))
+			manager.call_deferred("_spawn_bot",randi_range(0,manager.bot_count-1))

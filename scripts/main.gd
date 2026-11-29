@@ -18,6 +18,12 @@ var menu_ui: CanvasLayer
 var map_root: Node3D
 var map_index := 0
 var map_name := "Старый квартал"
+var bot_difficulty := 1
+var team_scores := {"blue":0,"red":0}
+var bomb_planted := false
+var bomb_timer := 35.0
+var bomb_position := Vector3.ZERO
+var bomb_visual: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -31,6 +37,13 @@ func _ready() -> void:
 	_build_menu()
 
 func _process(delta: float) -> void:
+	if bomb_planted and not round_over:
+		bomb_timer = maxf(0.0,bomb_timer-delta)
+		if bomb_timer <= 0.0:
+			bomb_planted = false
+			round_over = true
+			ProfileData.finish_match(true,game_mode,kills)
+			status_label.text = "БОМБА ВЗОРВАНА — ПОБЕДА АТАКУЮЩИХ"
 	if game_mode != "Тренировка" and not round_over:
 		match_time = maxf(0.0, match_time - delta)
 		if match_time <= 0.0:
@@ -47,10 +60,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		menu_ui.open()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_E:
+			handle_bomb_interaction()
+			return
 		match event.keycode:
 			KEY_F1: start_mode("Тренировка")
 			KEY_F2: start_mode("Бой насмерть")
 			KEY_F3: start_mode("Бой с ботами")
+			KEY_F4: start_mode("Командный бой")
+			KEY_F6: start_mode("Закладка бомбы")
+			KEY_F7: start_mode("Защита бомбы")
 			KEY_F5: restart_round()
 			KEY_M: _build_arena_variant()
 
@@ -123,7 +142,14 @@ func _spawn_bot(index: int) -> void:
 	var bot := CharacterBody3D.new()
 	bot.name = "Bot_%d" % index
 	bot.set_script(BOT_SCRIPT)
-	bot.position = Vector3(-15 + (index % 4) * 10, 1, -12 + int(index / 4) * 8)
+	if game_mode == "Командный бой":
+		bot.team = "red" if index % 2 == 0 else "blue"
+	elif game_mode == "Защита бомбы":
+		bot.team = "blue"
+	else:
+		bot.team = "red"
+	var spawn_z := -17.0 if bot.team == "red" else 13.0
+	bot.position = Vector3(randf_range(-17,17),1,spawn_z + randf_range(-2,2))
 	add_child(bot)
 
 func _spawn_pickups() -> void:
@@ -143,13 +169,80 @@ func register_kill() -> void:
 	kills += 1
 	ProfileData.add_kill()
 	score += 100
+	if game_mode == "Командный бой":
+		team_scores["blue"] += 1
+		_check_team_score()
 	if game_mode == "Бой насмерть" and kills >= 20:
 		round_over = true
+		ProfileData.finish_match(true,game_mode,kills)
 		status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
-	
+
+func register_bot_kill(attacker_team: String, victim_team: String) -> void:
+	if game_mode == "Командный бой":
+		team_scores[attacker_team] += 1
+		_check_team_score()
+	elif game_mode == "Закладка бомбы" or game_mode == "Защита бомбы":
+		if attacker_team == "blue" and victim_team == "red":
+			score += 100
+
+func _check_team_score() -> void:
+	if int(team_scores["blue"]) >= 30 or int(team_scores["red"]) >= 30:
+		round_over = true
+		var winner := "СИНЯЯ" if int(team_scores["blue"]) > int(team_scores["red"]) else "КРАСНАЯ"
+		ProfileData.finish_match(winner == "СИНЯЯ",game_mode,kills)
+		status_label.text = "ПОБЕДА КОМАНДЫ: %s — F5: новый матч" % winner
+
+func get_nearest_bomb_site(from: Vector3) -> Vector3:
+	var site_a := Vector3(-13,0,-12)
+	var site_b := Vector3(13,0,-12)
+	return site_a if from.distance_to(site_a) < from.distance_to(site_b) else site_b
+
+func handle_bomb_interaction() -> void:
+	if game_mode != "Закладка бомбы" and game_mode != "Защита бомбы":
+		return
+	if not bomb_planted:
+		if game_mode == "Закладка бомбы" and player.global_position.distance_to(get_nearest_bomb_site(player.global_position)) < 3.5:
+			plant_bomb(player.global_position)
+	else:
+		if game_mode == "Защита бомбы" and player.global_position.distance_to(bomb_position) < 3.0:
+			defuse_bomb("player")
+
+func plant_bomb(position: Vector3) -> void:
+	if bomb_planted or round_over:
+		return
+	bomb_planted = true
+	bomb_timer = 35.0
+	bomb_position = position
+	bomb_position.y = 0.35
+	bomb_visual = MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.45,0.25,0.3)
+	bomb_visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.85,0.12,0.08)
+	material.emission_enabled = true
+	material.emission = Color(0.9,0.08,0.04)
+	bomb_visual.material_override = material
+	bomb_visual.position = bomb_position
+	add_child(bomb_visual)
+	status_label.text = "БОМБА УСТАНОВЛЕНА — %d СЕК. До взрыва" % int(bomb_timer)
+
+func defuse_bomb(source: String) -> void:
+	if not bomb_planted or round_over:
+		return
+	bomb_planted = false
+	round_over = true
+	if is_instance_valid(bomb_visual):
+		bomb_visual.queue_free()
+	ProfileData.finish_match(game_mode == "Защита бомбы",game_mode,kills)
+	status_label.text = "БОМБА ОБЕЗВРЕЖЕНА (%s) — ПОБЕДА ЗАЩИТНИКОВ" % source
+
 
 func register_player_death() -> void:
 	ProfileData.add_death()
+	if game_mode == "Командный бой":
+		team_scores["red"] += 1
+		_check_team_score()
 	if game_mode == "Тренировка":
 		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
 		await get_tree().create_timer(1.5).timeout
@@ -163,11 +256,19 @@ func register_player_death() -> void:
 
 func start_mode(mode: String) -> void:
 	game_mode = mode
+	bot_count = 8 if mode == "Командный бой" else 6
+	if is_instance_valid(player):
+		player.team = "red" if mode == "Защита бомбы" else "blue"
 	restart_round()
 
 func restart_round() -> void:
 	kills = 0
 	score = 0
+	team_scores = {"blue":0,"red":0}
+	bomb_planted = false
+	bomb_timer = 35.0
+	if is_instance_valid(bomb_visual):
+		bomb_visual.queue_free()
 	match_time = 300.0
 	round_over = false
 	for node in get_tree().get_nodes_in_group("bots"):
@@ -208,11 +309,11 @@ func _build_hud() -> void:
 	cross.add_theme_font_size_override("font_size", 32)
 	cross.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(cross)
-	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Бой с ботами | F5 Перезапуск | M Другая карта"
+	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Боты | F4 Команды | F6 Атака | F7 Защита | E Бомба | F5 Рестарт | M Карта"
 	_update_hud()
 
 func _update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):
 		return
 	var time_text := "∞" if game_mode == "Тренировка" else "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
-	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nФраги: %d   Очки: %d   Здоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, map_name, kills, score, player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
+	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nФраги: %d   Очки: %d   Команды: %d : %d\nЗдоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, map_name, kills, score, int(team_scores["blue"]), int(team_scores["red"]), player.health, player.armor, player.weapon_name, player.ammo, player.reserve]

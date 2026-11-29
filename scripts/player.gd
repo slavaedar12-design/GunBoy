@@ -21,6 +21,7 @@ var shot_cooldown := 0.0
 var reloading := false
 var reload_token := 0
 var death_pending := false
+var team := "blue"
 var aiming := false
 var crouched := false
 var recoil_return := Vector2.ZERO
@@ -185,7 +186,7 @@ func _shoot() -> void:
 			var damage := int(weapon.damage)
 			if pellets > 1:
 				damage = maxi(1, int(damage / pellets))
-			hit.collider.take_damage(damage)
+			hit.collider.take_damage(damage,team)
 	var recoil := 0.014 if aiming else 0.026
 	camera.rotation.x = clamp(camera.rotation.x - recoil * (1.0 if pellets == 1 else 1.8), -1.5, 1.5)
 	if is_instance_valid(view_model):
