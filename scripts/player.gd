@@ -1,15 +1,28 @@
 extends CharacterBody3D
 
-const SPEED := 7.0
+const WALK_SPEED := 7.0
+const SPRINT_SPEED := 10.0
 const JUMP_VELOCITY := 4.5
-const MAG_SIZE := 30
-var ammo := MAG_SIZE
-var reserve := 90
+const WEAPONS := [
+	{"name": "RIFLE", "damage": 34, "rate": 0.12, "mag": 30, "reserve": 120, "reload": 1.7},
+	{"name": "PISTOL", "damage": 22, "rate": 0.22, "mag": 12, "reserve": 60, "reload": 1.2},
+	{"name": "SNIPER", "damage": 100, "rate": 0.9, "mag": 5, "reserve": 25, "reload": 2.3}
+]
+var weapon_index := 0
+var ammo := 30
+var reserve := 120
+var health := 100
+var armor := 100
+var weapon_name := "RIFLE"
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
 var shot_cooldown := 0.0
+var reloading := false
+var reload_token := 0
 
 func _ready() -> void:
+	add_to_group("player")
+	_apply_weapon()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -34,8 +47,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		else:
 			_shoot()
-	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
-		_reload()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_R: _reload()
+			KEY_1: _switch_weapon(0)
+			KEY_2: _switch_weapon(1)
+			KEY_3: _switch_weapon(2)
+			KEY_Q: _switch_weapon((weapon_index + 1) % WEAPONS.size())
 
 func _physics_process(delta: float) -> void:
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
@@ -45,27 +63,72 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var speed := SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
 	if direction:
-		velocity.x = direction.x * SPEED
-		velocity.z = direction.z * SPEED
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
 	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
-		velocity.z = move_toward(velocity.z, 0, SPEED)
+		velocity.x = move_toward(velocity.x, 0, WALK_SPEED)
+		velocity.z = move_toward(velocity.z, 0, WALK_SPEED)
 	move_and_slide()
 
-func _shoot() -> void:
-	if shot_cooldown > 0.0 or ammo <= 0:
+func _apply_weapon() -> void:
+	var weapon: Dictionary = WEAPONS[weapon_index]
+	weapon_name = str(weapon.name)
+	ammo = int(weapon.mag)
+	reserve = int(weapon.reserve)
+
+func _switch_weapon(index: int) -> void:
+	if index < 0 or index >= WEAPONS.size() or index == weapon_index:
 		return
-	shot_cooldown = 0.12
+	weapon_index = index
+	reload_token += 1
+	reloading = false
+	_apply_weapon()
+
+func _shoot() -> void:
+	if shot_cooldown > 0.0 or ammo <= 0 or reloading or health <= 0:
+		return
+	var weapon: Dictionary = WEAPONS[weapon_index]
+	shot_cooldown = float(weapon.rate)
 	ammo -= 1
-	var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position - camera.global_transform.basis.z * 100.0)
+	var spread := 0.0 if weapon_index == 2 else 0.008
+	var aim := -camera.global_transform.basis.z
+	aim += camera.global_transform.basis.x * randf_range(-spread, spread)
+	aim += camera.global_transform.basis.y * randf_range(-spread, spread)
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + aim.normalized() * 180.0)
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(34)
+		hit.collider.take_damage(int(weapon.damage))
 
 func _reload() -> void:
-	var needed := MAG_SIZE - ammo
+	if reloading or ammo >= int(WEAPONS[weapon_index].mag) or reserve <= 0:
+		return
+	reloading = true
+	reload_token += 1
+	var this_token := reload_token
+	await get_tree().create_timer(float(WEAPONS[weapon_index].reload)).timeout
+	if this_token != reload_token:
+		return
+	var needed := int(WEAPONS[weapon_index].mag) - ammo
 	var amount := mini(needed, reserve)
 	ammo += amount
 	reserve -= amount
+	reloading = false
+
+func take_damage(amount: int) -> void:
+	var absorbed := mini(armor, int(amount * 0.65))
+	armor -= absorbed
+	health = max(0, health - (amount - absorbed))
+	if health <= 0:
+		var manager := get_tree().get_first_node_in_group("game_manager")
+		if manager:
+			manager.register_player_death()
+
+func respawn() -> void:
+	health = 100
+	armor = 100
+	global_position = Vector3(0, 1, 16)
+	velocity = Vector3.ZERO
+	_apply_weapon()
