@@ -4,4 +4,4 @@
 
 [node name="Factory" type="Node3D"]
 script = ExtResource("1")
-map_id = 1
+map_id = 3
