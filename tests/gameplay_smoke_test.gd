@@ -7,8 +7,6 @@ const MAP_PATHS := [
 	"res://scenes/maps/factory.tscn",
 	"res://scenes/maps/winter.tscn",
 	"res://scenes/maps/urban.tscn",
-	"res://scenes/maps/vertical.tscn",
-	"res://scenes/maps/neon.tscn"
 ]
 const WEAPON_CATALOG := preload("res://scripts/weapon_catalog.gd")
 
