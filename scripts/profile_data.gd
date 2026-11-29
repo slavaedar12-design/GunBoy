@@ -16,7 +16,7 @@ var inventory := ["pistol_glock","knife_default"]
 var skins := ["default"]
 var equipped_skins := {"pistol_glock":"default","knife_default":"default"}
 var equipment := {"armor":false,"helmet":false,"grenades":1}
-var settings := {"quality":"Performance","sensitivity":1.0,"language":"ru","volume":0.8}
+var settings := {"quality":"Performance","sensitivity":1.0,"language":"ru","volume":0.8,"invert_y":false}
 var match_history: Array = []
 var friends: Array = []
 

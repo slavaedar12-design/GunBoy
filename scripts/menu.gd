@@ -191,6 +191,7 @@ func _show_settings() -> void:
 	var button_scale := float(ProfileData.settings.get("button_scale",1.0))
 	var joystick_scale := float(ProfileData.settings.get("joystick_scale",1.0))
 	var volume := float(ProfileData.settings.get("volume",0.8))
+	var invert_y := bool(ProfileData.settings.get("invert_y",false))
 	var column := _show_page("НАСТРОЙКИ", "Качество: %s\nЧувствительность мыши: %.2f" % [quality, sensitivity])
 	_add_button(column, "ПЕРЕКЛЮЧИТЬ ГРАФИКУ", func():
 		ProfileData.set_setting("quality", "High Quality" if quality == "Performance" else "Performance")
@@ -203,6 +204,10 @@ func _show_settings() -> void:
 	)
 	_add_button(column, "ЧУВСТВИТЕЛЬНОСТЬ −", func():
 		ProfileData.set_setting("sensitivity", maxf(0.2, sensitivity - 0.1))
+		_show_settings()
+	)
+	_add_button(column,"ИНВЕРСИЯ МЫШИ ПО Y: %s" % ("ВКЛ" if invert_y else "ВЫКЛ"),func():
+		ProfileData.set_setting("invert_y",not invert_y)
 		_show_settings()
 	)
 	_add_button(column, "КНОПКИ +", func():
