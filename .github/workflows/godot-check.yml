@@ -50,7 +50,6 @@ jobs:
       - name: Test 1v1 room start with two real ENet clients
         run: |
           set -eu
-          rm -f /tmp/gunboy-ci-room-id.txt
           godot --headless --path server > /tmp/gunboy-server-runtime.log 2>&1 &
           SERVER_PID=$!
           CREATE_PID=""
@@ -58,16 +57,18 @@ jobs:
           sleep 1
           GUNBOY_TEST_ACTION=create godot --headless --path . res://tests/network_smoke_test.tscn > /tmp/gunboy-client-create.log 2>&1 &
           CREATE_PID=$!
+          ROOM_LINE=""
           for i in $(seq 1 100); do
-            if [ -s /tmp/gunboy-ci-room-id.txt ]; then break; fi
+            ROOM_LINE="$(grep -m1 '^ROOM_CREATED:' /tmp/gunboy-client-create.log || true)"
+            if [ -n "$ROOM_LINE" ]; then break; fi
             sleep 0.1
           done
-          if [ ! -s /tmp/gunboy-ci-room-id.txt ]; then
+          if [ -z "$ROOM_LINE" ]; then
             cat /tmp/gunboy-client-create.log
             cat /tmp/gunboy-server-runtime.log
             exit 1
           fi
-          ROOM_ID="$(cat /tmp/gunboy-ci-room-id.txt)"
+          ROOM_ID="${ROOM_LINE#ROOM_CREATED:}"
           GUNBOY_TEST_ACTION=join GUNBOY_ROOM_ID="$ROOM_ID" godot --headless --path . res://tests/network_smoke_test.tscn > /tmp/gunboy-client-join.log 2>&1 || { cat /tmp/gunboy-client-join.log; cat /tmp/gunboy-client-create.log; cat /tmp/gunboy-server-runtime.log; exit 1; }
           wait "$CREATE_PID" || { cat /tmp/gunboy-client-create.log; cat /tmp/gunboy-server-runtime.log; exit 1; }
           cat /tmp/gunboy-client-create.log
