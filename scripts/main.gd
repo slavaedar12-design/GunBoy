@@ -3,6 +3,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const BOT_SCRIPT = preload("res://scripts/bot.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
+const MAP_SCENES = [preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
 var player: CharacterBody3D
 var score := 0
 var kills := 0
@@ -14,6 +15,9 @@ var bot_count := 6
 var round_over := false
 var pickup_timer := 0.0
 var menu_ui: CanvasLayer
+var map_root: Node3D
+var map_index := 0
+var map_name := "Старый квартал"
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -86,25 +90,23 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBo
 	return body
 
 func _build_arena() -> void:
-	for child in get_children():
-		if child.is_in_group("arena_piece"):
-			child.queue_free()
-	_box(self, Vector3(0, -0.5, 0), Vector3(44, 1, 44), Color(0.16, 0.20, 0.23)).add_to_group("arena_piece")
-	_box(self, Vector3(0, 2, -22), Vector3(44, 4, 1), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
-	_box(self, Vector3(0, 2, 22), Vector3(44, 4, 1), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
-	_box(self, Vector3(-22, 2, 0), Vector3(1, 4, 44), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
-	_box(self, Vector3(22, 2, 0), Vector3(1, 4, 44), Color(0.25, 0.30, 0.35)).add_to_group("arena_piece")
-	for p in [Vector3(-10, 1, -8), Vector3(9, 1, -8), Vector3(-9, 1, 9), Vector3(10, 1, 9), Vector3(0, 1, 0), Vector3(0, 1, -14), Vector3(0, 1, 14)]:
-		_box(self, p, Vector3(3.2, 2, 3.2), Color(0.34, 0.39, 0.43)).add_to_group("arena_piece")
+	_load_map(0)
 
 func _build_arena_variant() -> void:
-	for child in get_children():
-		if child.is_in_group("arena_piece"):
-			child.queue_free()
-	await get_tree().process_frame
-	_box(self, Vector3(0, -0.5, 0), Vector3(44, 1, 44), Color(0.17, 0.21, 0.23)).add_to_group("arena_piece")
-	for p in [Vector3(-13, 1, -12), Vector3(13, 1, -12), Vector3(-13, 1, 12), Vector3(13, 1, 12), Vector3(-5, 1, 0), Vector3(5, 1, 0), Vector3(0, 1, -7), Vector3(0, 1, 7)]:
-		_box(self, p, Vector3(3, 2, 5), Color(0.38, 0.34, 0.28)).add_to_group("arena_piece")
+	_load_map((map_index + 1) % MAP_SCENES.size())
+	if is_instance_valid(player):
+		player.global_position = Vector3(0, 1, 16)
+		player.velocity = Vector3.ZERO
+
+func _load_map(index: int) -> void:
+	map_index = index
+	if is_instance_valid(map_root):
+		map_root.queue_free()
+	map_root = MAP_SCENES[map_index].instantiate()
+	add_child(map_root)
+	map_name = str(map_root.map_name)
+	if is_instance_valid(status_label):
+		status_label.text = "КАРТА: %s" % map_name
 
 func _spawn_player() -> void:
 	player = CharacterBody3D.new()
@@ -213,4 +215,4 @@ func _update_hud() -> void:
 	if not is_instance_valid(hud) or not is_instance_valid(player):
 		return
 	var time_text := "∞" if game_mode == "Тренировка" else "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
-	hud.text = "GUNBOY  •  %s  •  %s\nФраги: %d   Очки: %d   Здоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, kills, score, player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
+	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nФраги: %d   Очки: %d   Здоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, map_name, kills, score, player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
