@@ -1,6 +1,7 @@
 extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const BOT_SCRIPT = preload("res://scripts/bot.gd")
+const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 var player: CharacterBody3D
 var score := 0
 var kills := 0
@@ -10,6 +11,7 @@ var hud: Label
 var status_label: Label
 var bot_count := 6
 var round_over := false
+var pickup_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -18,6 +20,7 @@ func _ready() -> void:
 	_build_arena()
 	_spawn_player()
 	_spawn_bots()
+	_spawn_pickups()
 	_build_hud()
 
 func _process(delta: float) -> void:
@@ -26,6 +29,10 @@ func _process(delta: float) -> void:
 		if match_time <= 0.0:
 			round_over = true
 			status_label.text = "ВРЕМЯ ВЫШЛО — F5: новый раунд"
+	pickup_timer -= delta
+	if pickup_timer <= 0.0:
+		pickup_timer = 18.0
+		_spawn_pickup()
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -33,7 +40,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_F1: start_mode("Тренировка")
 			KEY_F2: start_mode("Бой насмерть")
-			KEY_F3: start_mode("Командный бой")
+			KEY_F3: start_mode("Бой с ботами")
 			KEY_F5: restart_round()
 			KEY_M: _build_arena_variant()
 
@@ -111,6 +118,19 @@ func _spawn_bot(index: int) -> void:
 	bot.position = Vector3(-15 + (index % 4) * 10, 1, -12 + int(index / 4) * 8)
 	add_child(bot)
 
+func _spawn_pickups() -> void:
+	for i in range(6):
+		_spawn_pickup()
+
+func _spawn_pickup() -> void:
+	var pickup := Area3D.new()
+	pickup.set_script(PICKUP_SCRIPT)
+	var types := ["ammo", "health", "armor"]
+	pickup.pickup_type = types[randi() % types.size()]
+	pickup.amount = 30 if pickup.pickup_type == "ammo" else 35
+	pickup.position = Vector3(randf_range(-17, 17), 0.65, randf_range(-17, 17))
+	add_child(pickup)
+
 func register_kill() -> void:
 	kills += 1
 	score += 100
@@ -140,6 +160,8 @@ func restart_round() -> void:
 	round_over = false
 	for node in get_tree().get_nodes_in_group("bots"):
 		node.queue_free()
+	for node in get_tree().get_nodes_in_group("pickups"):
+		node.queue_free()
 	if is_instance_valid(player):
 		player.respawn()
 	for i in range(bot_count):
@@ -167,7 +189,7 @@ func _build_hud() -> void:
 	cross.add_theme_font_size_override("font_size", 32)
 	cross.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(cross)
-	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Командный бой | F5 Перезапуск | M Другая карта"
+	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Бой с ботами | F5 Перезапуск | M Другая карта"
 	_update_hud()
 
 func _update_hud() -> void:
