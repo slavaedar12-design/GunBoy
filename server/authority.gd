@@ -52,9 +52,32 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	broadcast_timer += delta
+	_process_room_restarts()
 	if broadcast_timer >= 0.1:
 		broadcast_timer = 0.0
 		_broadcast_world_states()
+
+func _process_room_restarts() -> void:
+	var now := _now()
+	for room_id in rooms.keys():
+		var room: Dictionary = rooms[room_id]
+		if bool(room.started):
+			continue
+		var restart_at := float(room.get("restart_at",0.0))
+		if restart_at <= 0.0:
+			continue
+		if room.players.size() < _required_players(room):
+			room.restart_at = 0.0
+			rooms[room_id] = room
+			continue
+		if now >= restart_at:
+			room.started = true
+			room.started_at = now
+			room.restart_at = 0.0
+			room.scores = {"blue":0,"red":0}
+			_assign_teams(room)
+			rooms[room_id] = room
+			_broadcast_room_info(str(room_id))
 
 func _now() -> float:
 	return float(Time.get_ticks_msec()) / 1000.0
@@ -62,7 +85,7 @@ func _now() -> float:
 func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String, rating: int) -> void:
 	var room_id := "GB-%04d" % next_room_number
 	next_room_number += 1
-	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"started_at":0.0,"created":_now()}
+	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"started_at":0.0,"restart_at":0.0,"created":_now()}
 	_join_room(peer_id,room_id,nickname,rating)
 
 func _join_room(peer_id: int, room_id: String, nickname: String, rating: int) -> void:
@@ -93,7 +116,6 @@ func _join_room(peer_id: int, room_id: String, nickname: String, rating: int) ->
 	room.players.append(peer_id)
 	if room.players.size() >= _required_players(room):
 		room.started = true
-		room.started_at = _now()
 		room.started_at = _now()
 		_assign_teams(room)
 	_broadcast_room_info(room_id)
@@ -132,6 +154,8 @@ func _leave_peer(peer_id: int) -> void:
 			rooms.erase(room_id)
 		else:
 			rooms[room_id].started = rooms[room_id].players.size() >= _required_players(rooms[room_id])
+			if not rooms[room_id].started:
+				rooms[room_id].restart_at = 0.0
 			_broadcast_room_info(room_id)
 
 func _on_peer_disconnected(peer_id: int) -> void:
@@ -179,7 +203,15 @@ func _finish_match(room_id: String, winner: String) -> void:
 		players[peer_id] = player_data
 	room.started = false
 	room.started_at = 0.0
+	room.restart_at = _now()+8.0
 	room.scores = {"blue":0,"red":0}
+	for peer_id in room.players:
+		if players.has(peer_id):
+			var player_data: Dictionary = players[peer_id]
+			player_data.position = Vector3(randf_range(-4,4),0,12 if player_data.team == "blue" else -12)
+			player_data.last_state = _now()
+			player_data.last_shot = 0.0
+			players[peer_id] = player_data
 	_broadcast_room_info(room_id)
 
 @rpc("any_peer","call_remote","reliable")
