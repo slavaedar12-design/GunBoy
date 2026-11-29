@@ -45,6 +45,8 @@ func _ready() -> void:
 	_build_menu()
 	if not NetworkClient.room_joined.is_connected(_on_network_room_joined):
 		NetworkClient.room_joined.connect(_on_network_room_joined)
+	if not NetworkClient.room_updated.is_connected(_on_network_room_updated):
+		NetworkClient.room_updated.connect(_on_network_room_updated)
 	if not NetworkClient.world_state_received.is_connected(_on_network_world_state):
 		NetworkClient.world_state_received.connect(_on_network_world_state)
 	if not NetworkClient.match_result_received.is_connected(_on_network_match_result):
@@ -336,6 +338,12 @@ func restart_round() -> void:
 func _on_network_room_joined(info: Dictionary) -> void:
 	online_room_id = str(info.get("id",""))
 	online_mode = str(info.get("mode","Обычный 5v5"))
+	if is_instance_valid(status_label):
+		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
+
+func _on_network_room_updated(info: Dictionary) -> void:
+	online_room_id = str(info.get("id",online_room_id))
+	online_mode = str(info.get("mode",online_mode))
 	if is_instance_valid(status_label):
 		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
 

@@ -1,6 +1,7 @@
 extends Node
 
 signal room_joined(info: Dictionary)
+signal room_updated(info: Dictionary)
 signal world_state_received(state: Dictionary)
 signal status_changed(message: String)
 signal match_result_received(result: Dictionary)
@@ -116,6 +117,7 @@ func server_submit_shot(_origin: Vector3, _direction: Vector3, _weapon_id: Strin
 
 @rpc("authority","call_remote","reliable")
 func client_room_joined(info: Dictionary) -> void:
+	var was_in_room := in_room
 	in_room = true
 	room_info = info
 	var local_id := multiplayer.get_unique_id()
@@ -125,7 +127,10 @@ func client_room_joined(info: Dictionary) -> void:
 			if is_instance_valid(local_player):
 				local_player.set("team",str(member.get("team","blue")))
 	status_changed.emit("Комната %s • игроков: %d" % [str(info.get("name","GunBoy")),int(info.get("player_count",1))])
-	room_joined.emit(info)
+	if was_in_room:
+		room_updated.emit(info)
+	else:
+		room_joined.emit(info)
 
 @rpc("authority","call_remote","unreliable_ordered")
 func client_world_state(state: Dictionary) -> void:
