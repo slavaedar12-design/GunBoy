@@ -356,6 +356,8 @@ func register_player_death() -> void:
 		player.respawn()
 
 func start_mode(mode: String) -> void:
+	if mode != "Онлайн" and NetworkClient.is_online():
+		NetworkClient.disconnect_from_server()
 	game_mode = mode
 	match mode:
 		"Онлайн", "Свободная тренировка": bot_count = 0
