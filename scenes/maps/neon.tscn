@@ -4,4 +4,4 @@
 
 [node name="NeonPort" type="Node3D"]
 script = ExtResource("1")
-map_id = 4
+map_id = 7
