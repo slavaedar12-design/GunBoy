@@ -156,7 +156,7 @@ func _is_enemy(candidate: Node3D) -> bool:
 	if not is_instance_valid(candidate):
 		return false
 	if candidate == get_tree().get_first_node_in_group("player"):
-		return team != "blue"
+		return team != str(candidate.get("team"))
 	return candidate.is_in_group("bots") and str(candidate.get("team")) != team
 
 func _find_target() -> Node3D:
