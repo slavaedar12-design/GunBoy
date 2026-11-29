@@ -74,7 +74,6 @@ func take_damage(amount: int) -> void:
 		var manager := get_tree().get_first_node_in_group("game_manager")
 		if manager:
 			manager.register_kill()
-		var spawn_position := Vector3(randf_range(-16, 16), 1, randf_range(-16, -5))
 		queue_free()
 		if manager:
-			manager.call_deferred("_spawn_bot", randi_range(0, 99))
+			manager.call_deferred("_spawn_bot", randi_range(0, 5))
