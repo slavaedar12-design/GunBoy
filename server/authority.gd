@@ -140,7 +140,13 @@ func _broadcast_world_states() -> void:
 		var room: Dictionary = rooms[room_id]
 		if not room.started:
 			continue
-		var snapshot := {"room_id":room_id,"players":[],"scores":room.scores}
+		if _now()-float(room.get("started_at",_now())) >= 300.0:
+			var blue_score := int(room.scores.get("blue",0))
+			var red_score := int(room.scores.get("red",0))
+			var time_winner := "draw" if blue_score == red_score else ("blue" if blue_score > red_score else "red")
+			_finish_match(room_id,time_winner)
+			continue
+		var snapshot := {"room_id":room_id,"players":[],"scores":room.scores,"time_left":maxf(0.0,300.0-(_now()-float(room.started_at)))}
 		for peer_id in room.players:
 			if players.has(peer_id):
 				var p: Dictionary = players[peer_id]
