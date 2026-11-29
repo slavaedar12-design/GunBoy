@@ -8,6 +8,7 @@ var body_material: StandardMaterial3D
 var team_parts: Array[MeshInstance3D] = []
 
 func _ready() -> void:
+	add_to_group("remote_players")
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
 	capsule.height = 1.8
