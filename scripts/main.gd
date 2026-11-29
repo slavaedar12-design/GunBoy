@@ -305,7 +305,7 @@ func restart_round() -> void:
 		_spawn_bot(i)
 	_spawn_pickups()
 	if is_instance_valid(status_label):
-		status_label.text = "РЕЖИМ: %s" % game_mode
+		status_label.text = "ОНЛАЙН: %s" % online_room_id if game_mode == "Онлайн" else "РЕЖИМ: %s" % game_mode
 
 func _on_network_room_joined(info: Dictionary) -> void:
 	online_room_id = str(info.get("id",""))
