@@ -183,6 +183,22 @@ func _finish_match(room_id: String, winner: String) -> void:
 	_broadcast_room_info(room_id)
 
 @rpc("any_peer","call_remote","reliable")
+func server_list_rooms() -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	var public_rooms: Array = []
+	for room_id in rooms:
+		var room: Dictionary = rooms[room_id]
+		public_rooms.append({
+			"id":str(room_id),
+			"name":str(room.get("name","GunBoy Room")),
+			"mode":str(room.get("mode","Обычный 5v5")),
+			"player_count":room.players.size(),
+			"max_players":_room_capacity(room),
+			"started":bool(room.started)
+		})
+	rpc_id(peer_id,"client_room_list",public_rooms)
+
+@rpc("any_peer","call_remote","reliable")
 func server_create_room(room_name: String, nickname: String, mode: String, rating: int) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	_create_room_for(peer_id,room_name.substr(0,28),nickname,mode,rating)
@@ -287,6 +303,10 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 				rooms[room_id].scores[shooter.team] += 1
 				if int(rooms[room_id].scores[shooter.team]) >= 30:
 					_finish_match(room_id,shooter.team)
+
+@rpc("authority","call_remote","reliable")
+func client_room_list(_rooms: Array) -> void:
+	pass
 
 @rpc("authority","call_remote","reliable")
 func client_room_joined(_info: Dictionary) -> void:
