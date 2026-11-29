@@ -19,6 +19,7 @@ var camera: Camera3D
 var shot_cooldown := 0.0
 var reloading := false
 var reload_token := 0
+var death_pending := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -121,7 +122,8 @@ func take_damage(amount: int) -> void:
 	var absorbed := mini(armor, int(amount * 0.65))
 	armor -= absorbed
 	health = max(0, health - (amount - absorbed))
-	if health <= 0:
+	if health <= 0 and not death_pending:
+		death_pending = true
 		var manager := get_tree().get_first_node_in_group("game_manager")
 		if manager:
 			manager.register_player_death()
@@ -129,6 +131,7 @@ func take_damage(amount: int) -> void:
 func respawn() -> void:
 	health = 100
 	armor = 100
+	death_pending = false
 	global_position = Vector3(0, 1, 16)
 	velocity = Vector3.ZERO
 	_apply_weapon()
