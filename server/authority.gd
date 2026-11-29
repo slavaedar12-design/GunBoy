@@ -199,6 +199,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 		var player_data: Dictionary = players[peer_id]
 		rpc_id(peer_id,"client_match_result",{"winner":winner,"room_id":room_id,"mode":room.mode,"kills":player_data.kills})
 		player_data.kills = 0
+		player_data.deaths = 0
 		player_data.health = 100
 		players[peer_id] = player_data
 	room.started = false
