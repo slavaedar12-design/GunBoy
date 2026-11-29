@@ -130,7 +130,7 @@ func _load_map(index: int) -> void:
 		map_root.queue_free()
 	map_root = MAP_SCENES[map_index].instantiate()
 	add_child(map_root)
-	map_name = str(map_root.map_name)
+	map_name = str(map_root.get("map_name"))
 	if is_instance_valid(status_label):
 		status_label.text = "КАРТА: %s" % map_name
 
@@ -152,12 +152,12 @@ func _spawn_bot(index: int) -> void:
 	bot.name = "Bot_%d" % index
 	bot.set_script(BOT_SCRIPT)
 	if game_mode == "Командный бой":
-		bot.team = "red" if index % 2 == 0 else "blue"
+		bot.set("team","red" if index % 2 == 0 else "blue")
 	elif game_mode == "Защита бомбы":
-		bot.team = "blue"
+		bot.set("team","blue")
 	else:
-		bot.team = "red"
-	var spawn_z := -17.0 if bot.team == "red" else 13.0
+		bot.set("team","red")
+	var spawn_z := -17.0 if str(bot.get("team")) == "red" else 13.0
 	bot.position = Vector3(randf_range(-17,17),1,spawn_z + randf_range(-2,2))
 	add_child(bot)
 
@@ -278,7 +278,7 @@ func start_mode(mode: String) -> void:
 	game_mode = mode
 	bot_count = 0 if mode == "Онлайн" else (8 if mode == "Командный бой" else 6)
 	if is_instance_valid(player):
-		player.team = "red" if mode == "Защита бомбы" else "blue"
+		player.set("team","red" if mode == "Защита бомбы" else "blue")
 	restart_round()
 
 func restart_round() -> void:

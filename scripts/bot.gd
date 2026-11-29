@@ -21,7 +21,7 @@ func _ready() -> void:
 	add_to_group("bots")
 	var manager := get_tree().get_first_node_in_group("game_manager")
 	if manager:
-		difficulty = int(manager.bot_difficulty)
+		difficulty = int(manager.get("bot_difficulty"))
 	move_speed = [2.0, 2.8, 3.5][clampi(difficulty,0,2)]
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.42
@@ -54,27 +54,27 @@ func _physics_process(delta: float) -> void:
 		target_refresh = 0.35
 		target = _find_target()
 	var manager := get_tree().get_first_node_in_group("game_manager")
-	if manager and manager.game_mode == "Защита бомбы" and team == "blue" and not manager.bomb_planted:
-		var site := manager.get_nearest_bomb_site(global_position)
-		var to_site := site - global_position
+	if manager and str(manager.get("game_mode")) == "Защита бомбы" and team == "blue" and not bool(manager.get("bomb_planted")):
+		var site: Vector3 = manager.call("get_nearest_bomb_site",global_position)
+		var to_site: Vector3 = site - global_position
 		to_site.y = 0
 		if to_site.length() < 2.8:
 			plant_timer += delta
 			if plant_timer >= 2.8:
-				manager.plant_bomb(global_position)
+				manager.call("plant_bomb",global_position)
 				plant_timer = 0.0
 		else:
 			plant_timer = 0.0
 			_move_toward(site, delta)
 			return
 	if manager and manager.bomb_planted and team == "red":
-		var bomb_pos: Vector3 = manager.bomb_position
+		var bomb_pos: Vector3 = manager.get("bomb_position")
 		var to_bomb := bomb_pos - global_position
 		to_bomb.y = 0
 		if to_bomb.length() < 2.0:
 			defuse_timer += delta
 			if defuse_timer >= 4.0:
-				manager.defuse_bomb("bot")
+				manager.call("defuse_bomb","bot")
 				defuse_timer = 0.0
 		else:
 			defuse_timer = 0.0
@@ -122,7 +122,7 @@ func _is_enemy(candidate: Node3D) -> bool:
 		return false
 	if candidate == get_tree().get_first_node_in_group("player"):
 		return team != "blue"
-	return candidate.is_in_group("bots") and candidate.team != team
+	return candidate.is_in_group("bots") and str(candidate.get("team")) != team
 
 func _find_target() -> Node3D:
 	var nearest: Node3D
@@ -167,7 +167,7 @@ func _has_line_of_sight(candidate: Node3D) -> bool:
 func _fire_at_target(candidate: Node3D) -> void:
 	var from := global_position + Vector3.UP * 0.65
 	var to := candidate.global_position + Vector3.UP * 0.5
-	var spread := [0.075,0.045,0.025][clampi(difficulty,0,2)]
+	var spread: float = [0.075,0.045,0.025][clampi(difficulty,0,2)]
 	var aim := (to-from).normalized()
 	aim += Vector3(randf_range(-spread,spread),randf_range(-spread,spread),randf_range(-spread,spread))
 	var query := PhysicsRayQueryParameters3D.create(from,from+aim.normalized()*attack_range)
@@ -187,7 +187,7 @@ func take_damage(amount: int, attacker_team: String = "blue", attacker_is_player
 	if health <= 0:
 		var manager := get_tree().get_first_node_in_group("game_manager")
 		if manager:
-			manager.register_bot_kill(attacker_team,team,attacker_is_player)
+			manager.call("register_bot_kill",attacker_team,team,attacker_is_player)
 		queue_free()
 		if manager:
-			manager.call_deferred("_spawn_bot",randi_range(0,manager.bot_count-1))
+			manager.call_deferred("_spawn_bot",randi_range(0,int(manager.get("bot_count"))-1))
