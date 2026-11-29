@@ -29,7 +29,7 @@ func _run_smoke_tests() -> void:
 			push_error("Map did not set its display name: %s" % map_path)
 			quit(1)
 			return
-		if map_instance.get_nodes_in_group("spawn_points").size() < 8:
+		if get_nodes_in_group("spawn_points").size() < 8:
 			push_error("Map is missing spawn points: %s" % map_path)
 			quit(1)
 			return
