@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 			round_over = true
 			ProfileData.finish_match(game_mode == "Закладка бомбы",game_mode,kills)
 			status_label.text = "БОМБА ВЗОРВАНА — ПОБЕДА АТАКУЮЩИХ"
-	if game_mode != "Тренировка" and not round_over:
+	if not ["Тренировка","Свободная тренировка","Тренировка стрельбы"].has(game_mode) and not round_over:
 		match_time = maxf(0.0, match_time - delta)
 		if match_time <= 0.0:
 			round_over = true
@@ -84,6 +84,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F4: start_mode("Командный бой")
 			KEY_F6: start_mode("Закладка бомбы")
 			KEY_F7: start_mode("Защита бомбы")
+			KEY_F8: start_mode("Дуэль 1 на 1")
+			KEY_F9: start_mode("Тренировка стрельбы")
+			KEY_F10: start_mode("Свободная тренировка")
 			KEY_F5: restart_round()
 			KEY_M: _build_arena_variant()
 
@@ -276,7 +279,7 @@ func register_player_death() -> void:
 	if game_mode == "Командный бой":
 		team_scores["red"] += 1
 		_check_team_score()
-	if game_mode == "Тренировка":
+	if ["Тренировка","Свободная тренировка","Тренировка стрельбы"].has(game_mode):
 		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
 		await get_tree().create_timer(1.5).timeout
 		if is_instance_valid(player):
@@ -289,7 +292,12 @@ func register_player_death() -> void:
 
 func start_mode(mode: String) -> void:
 	game_mode = mode
-	bot_count = 0 if mode == "Онлайн" else (8 if mode == "Командный бой" else 6)
+	match mode:
+		"Онлайн", "Свободная тренировка": bot_count = 0
+		"Дуэль 1 на 1": bot_count = 1
+		"Тренировка стрельбы": bot_count = 5
+		"Командный бой": bot_count = 8
+		_: bot_count = 6
 	if is_instance_valid(player):
 		if mode == "Защита бомбы":
 			player.set("team","red")
@@ -327,6 +335,8 @@ func _on_network_room_joined(info: Dictionary) -> void:
 
 func _on_network_world_state(state: Dictionary) -> void:
 	var seen: Array[String] = []
+	if state.has("scores"):
+		team_scores = state.get("scores")
 	for data in state.get("players",[]):
 		var peer_id := str(data.get("id",""))
 		if peer_id == str(multiplayer.get_unique_id()):

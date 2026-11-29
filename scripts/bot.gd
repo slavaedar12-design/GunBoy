@@ -82,6 +82,11 @@ func _physics_process(delta: float) -> void:
 			defuse_timer = 0.0
 			_move_toward(bomb_pos, delta)
 			return
+	if manager and str(manager.get("game_mode")) == "Тренировка стрельбы":
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		return
 	if not is_instance_valid(target):
 		velocity.x = move_toward(velocity.x,0,move_speed)
 		velocity.z = move_toward(velocity.z,0,move_speed)
