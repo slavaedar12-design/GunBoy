@@ -4,7 +4,7 @@ const SAVE_PATH := "user://gunboy_profile.cfg"
 var nickname := "Player"
 var level := 1
 var xp := 0
-var credits := 5000
+var credits := 800
 var rating := 1000
 var kills := 0
 var headshots := 0
@@ -12,9 +12,10 @@ var deaths := 0
 var wins := 0
 var losses := 0
 var matches_played := 0
-var inventory := ["rifle_ak", "pistol_glock", "sniper_awp"]
+var inventory := ["pistol_glock","knife_default"]
 var skins := ["default"]
-var equipped_skins := {"rifle_ak":"default","pistol_glock":"default","sniper_awp":"default"}
+var equipped_skins := {"pistol_glock":"default","knife_default":"default"}
+var equipment := {"armor":false,"helmet":false,"grenades":1}
 var settings := {"quality":"Performance","sensitivity":1.0,"language":"ru"}
 var match_history: Array = []
 
@@ -40,6 +41,7 @@ func load_profile() -> void:
 	inventory = cfg.get_value("inventory","weapons",inventory)
 	skins = cfg.get_value("inventory","skins",skins)
 	equipped_skins = cfg.get_value("inventory","equipped_skins",equipped_skins)
+	equipment = cfg.get_value("inventory","equipment",equipment)
 	settings = cfg.get_value("settings","values",settings)
 	match_history = cfg.get_value("history","matches",match_history)
 
@@ -59,14 +61,15 @@ func save_profile() -> void:
 	cfg.set_value("inventory","weapons",inventory)
 	cfg.set_value("inventory","skins",skins)
 	cfg.set_value("inventory","equipped_skins",equipped_skins)
+	cfg.set_value("inventory","equipment",equipment)
 	cfg.set_value("settings","values",settings)
 	cfg.set_value("history","matches",match_history)
 	cfg.save(SAVE_PATH)
 
-func add_kill() -> void:
+func add_kill(is_player: bool = false) -> void:
 	kills += 1
 	xp += 25
-	credits += 150
+	credits += 300 if is_player else 150
 	_update_level()
 	save_profile()
 
@@ -80,7 +83,8 @@ func finish_match(won: bool, mode: String, frag_count: int) -> void:
 		wins += 1
 		xp += 250
 		credits += 500
-		rating += 20
+		if mode == "Соревновательный 5v5": rating += 25
+		elif mode == "Дуэль 1 на 1": rating += 12
 	else:
 		losses += 1
 		xp += 80
@@ -139,3 +143,23 @@ func equip_skin(weapon_id: String, skin_id: String) -> bool:
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
 	save_profile()
+
+func purchase_equipment(item_id: String, price: int) -> bool:
+	if credits < price:
+		return false
+	match item_id:
+		"armor":
+			if bool(equipment.get("armor",false)): return false
+			equipment["armor"] = true
+		"helmet":
+			if bool(equipment.get("armor",false)) and bool(equipment.get("helmet",false)): return false
+			equipment["armor"] = true
+			equipment["helmet"] = true
+		"grenade":
+			if int(equipment.get("grenades",1)) >= 2: return false
+			equipment["grenades"] = int(equipment.get("grenades",1))+1
+		_:
+			return false
+	credits -= price
+	save_profile()
+	return true

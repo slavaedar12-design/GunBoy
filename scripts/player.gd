@@ -13,7 +13,8 @@ var reserve := 120
 var ammo_cache: Dictionary = {}
 var reserve_cache: Dictionary = {}
 var health := 100
-var armor := 100
+var armor := 0
+var helmet := false
 var weapon_name := "AKR"
 var weapon_id := "rifle_ak"
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -39,6 +40,12 @@ func _ready() -> void:
 	add_to_group("player")
 	weapons = WeaponCatalogScript.get_all()
 	weapon_index = 0
+	for i in range(weapons.size()):
+		if ProfileData.inventory.has(str(weapons[i].id)):
+			weapon_index = i
+			break
+	armor = 100 if bool(ProfileData.equipment.get("armor",false)) else 0
+	helmet = bool(ProfileData.equipment.get("helmet",false))
 	_apply_weapon()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	body_collision = CollisionShape3D.new()
@@ -281,11 +288,14 @@ func _reload() -> void:
 	_save_ammo()
 	reloading = false
 
-func take_damage(amount: int, attacker_team: String = "red") -> void:
+func take_damage(amount: int, attacker_team: String = "red", is_headshot: bool = false) -> void:
 	AudioManager.play_3d("hit",self,global_position,-4.0)
-	var absorbed := mini(armor, int(amount * 0.65))
+	var final_damage := amount
+	if is_headshot:
+		final_damage = int(amount*0.65) if helmet else int(amount*1.5)
+	var absorbed := mini(armor, int(final_damage * 0.65))
 	armor -= absorbed
-	health = max(0, health - (amount - absorbed))
+	health = max(0, health - (final_damage - absorbed))
 	if health <= 0 and not death_pending:
 		death_pending = true
 		var manager := get_tree().get_first_node_in_group("game_manager")
@@ -295,7 +305,7 @@ func take_damage(amount: int, attacker_team: String = "red") -> void:
 func respawn() -> void:
 	health = 100
 	armor = 100
-	grenades = 2
+	grenades = int(ProfileData.equipment.get("grenades",1))
 	death_pending = false
 	global_position = Vector3(0, 1, 16)
 	velocity = Vector3.ZERO

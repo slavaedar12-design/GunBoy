@@ -29,7 +29,6 @@ const DATA := [
 	{"id":"rifle_galil","name":"Galil AR","type":"Автомат","damage":30,"rate":0.10,"mag":35,"reserve":105,"reload":1.9,"price":2300,"range":112.0,"spread":0.013,"color":Color(0.31,0.34,0.26)},
 	{"id":"rifle_sg553","name":"SG553","type":"Автомат","damage":33,"rate":0.105,"mag":30,"reserve":90,"reload":1.9,"price":3500,"range":145.0,"spread":0.007,"color":Color(0.26,0.31,0.28)},
 	{"id":"sniper_scar20","name":"SCAR-20","type":"Снайперская","damage":70,"rate":0.28,"mag":20,"reserve":60,"reload":2.5,"price":5000,"range":210.0,"spread":0.004,"color":Color(0.28,0.31,0.33)},
-	{"id":"sniper_ssg08","name":"SSG 08","type":"Снайперская","damage":75,"rate":0.72,"mag":10,"reserve":40,"reload":1.9,"price":3500,"range":180.0,"spread":0.003,"color":Color(0.25,0.32,0.34)},
 ]
 
 static func get_all() -> Array:
