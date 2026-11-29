@@ -99,12 +99,18 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	if not is_instance_valid(target):
+		if hearing_timer > 0.0 and heard_position != Vector3.ZERO:
+			_move_toward(heard_position,delta)
+			return
 		velocity.x = move_toward(velocity.x,0,move_speed)
 		velocity.z = move_toward(velocity.z,0,move_speed)
 		move_and_slide()
 		return
 	var to_target := target.global_position - global_position
 	to_target.y = 0
+	if not _has_line_of_sight(target) and hearing_timer > 0.0 and heard_position != Vector3.ZERO:
+		_move_toward(heard_position,delta)
+		return
 	var distance := to_target.length()
 	if health < 40 and cover_target == Vector3.ZERO:
 		_choose_cover()
@@ -296,7 +302,7 @@ func _choose_cover() -> void:
 		return
 	var best_distance := INF
 	for marker in get_tree().get_nodes_in_group("cover_points"):
-		if not marker is Node3D:
+		if not (marker is Node3D):
 			continue
 		var candidate: Node3D = marker
 		var distance := global_position.distance_to(candidate.global_position)
@@ -310,7 +316,7 @@ func _choose_cover() -> void:
 		if not hit.is_empty() and hit.collider != target:
 			best_distance = distance
 			cover_target = candidate.global_position
-			cover_timer = randf_range(2.5,4.0)
+			cover_timer = randf_range(7.0,10.0)
 
 func _throw_grenade_at(candidate: Node3D) -> void:
 	grenade_cooldown = randf_range(15.0,23.0)
