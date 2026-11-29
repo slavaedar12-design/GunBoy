@@ -1,0 +1,259 @@
+extends Node
+
+var peer: ENetMultiplayerPeer
+var rooms: Dictionary = {}
+var players: Dictionary = {}
+var next_room_number := 1
+var broadcast_timer := 0.0
+const MAX_ROOM_SIZE := 10
+const MATCH_FRAG_LIMIT := 20
+const WEAPON_STATS := {
+	"rifle_ak":{"damage":34,"rate":0.105,"range":120.0},
+	"pistol_glock":{"damage":21,"rate":0.19,"range":65.0},
+	"sniper_awp":{"damage":100,"rate":1.05,"range":220.0},
+	"pistol_deagle":{"damage":52,"rate":0.38,"range":85.0},
+	"pistol_usp":{"damage":29,"rate":0.24,"range":75.0},
+	"pistol_p250":{"damage":32,"rate":0.22,"range":70.0},
+	"pistol_revolver":{"damage":68,"rate":0.55,"range":100.0},
+	"smg_mp5":{"damage":25,"rate":0.075,"range":65.0},
+	"smg_ump":{"damage":31,"rate":0.105,"range":70.0},
+	"smg_p90":{"damage":23,"rate":0.065,"range":65.0},
+	"smg_mac10":{"damage":24,"rate":0.06,"range":50.0},
+	"rifle_m4":{"damage":31,"rate":0.095,"range":130.0},
+	"rifle_famas":{"damage":29,"rate":0.09,"range":115.0},
+	"rifle_aug":{"damage":32,"rate":0.10,"range":145.0},
+	"rifle_scar":{"damage":36,"rate":0.12,"range":140.0},
+	"sniper_svd":{"damage":78,"rate":0.48,"range":190.0},
+	"sniper_scout":{"damage":75,"rate":0.72,"range":180.0},
+	"shotgun_spas":{"damage":15,"rate":0.72,"range":28.0},
+	"shotgun_m1014":{"damage":13,"rate":0.58,"range":25.0},
+	"rifle_burst":{"damage":28,"rate":0.085,"range":120.0}
+}
+
+func _ready() -> void:
+	var port := int(OS.get_environment("GUNBOY_PORT"))
+	if port <= 0:
+		port = 2456
+	peer = ENetMultiplayerPeer.new()
+	var error := peer.create_server(port,32)
+	if error != OK:
+		push_error("GunBoy server could not listen on UDP %d: %s" % [port,error_string(error)])
+		return
+	multiplayer.multiplayer_peer = peer
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	print("GunBoy dedicated server listening on UDP %d" % port)
+
+func _process(delta: float) -> void:
+	broadcast_timer += delta
+	if broadcast_timer >= 0.1:
+		broadcast_timer = 0.0
+		_broadcast_world_states()
+
+func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0
+
+func _create_room_for(peer_id: int, room_name: String, nickname: String) -> void:
+	var room_id := "GB-%04d" % next_room_number
+	next_room_number += 1
+	rooms[room_id] = {"id":room_id,"name":room_name,"players":[],"started":false,"created":_now()}
+	_join_room(peer_id,room_id,nickname)
+
+func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
+	if not rooms.has(room_id):
+		rpc_id(peer_id,"client_server_message","Комната не найдена")
+		return
+	var room: Dictionary = rooms[room_id]
+	if room.players.size() >= MAX_ROOM_SIZE:
+		rpc_id(peer_id,"client_server_message","Комната заполнена")
+		return
+	if players.has(peer_id):
+		_leave_peer(peer_id)
+	var team := "blue" if room.players.size() % 2 == 0 else "red"
+	players[peer_id] = {
+		"nickname":nickname.substr(0,20),
+		"room_id":room_id,
+		"position":Vector3(0,0,12 if team == "blue" else -12),
+		"yaw":0.0,
+		"pitch":0.0,
+		"health":100,
+		"kills":0,
+		"team":team,
+		"last_state":_now(),
+		"last_shot":0.0
+	}
+	room.players.append(peer_id)
+	if room.players.size() >= 2:
+		room.started = true
+		_assign_teams(room)
+	_broadcast_room_info(room_id)
+
+func _assign_teams(room: Dictionary) -> void:
+	for i in range(room.players.size()):
+		var peer_id: int = room.players[i]
+		if players.has(peer_id):
+			players[peer_id].team = "blue" if i % 2 == 0 else "red"
+			players[peer_id].position = Vector3(randf_range(-4,4),0,12 if i % 2 == 0 else -12)
+
+func _broadcast_room_info(room_id: String) -> void:
+	if not rooms.has(room_id):
+		return
+	var room: Dictionary = rooms[room_id]
+	var snapshot := _room_snapshot(room)
+	for peer_id in room.players:
+		rpc_id(peer_id,"client_room_joined",snapshot)
+
+func _room_snapshot(room: Dictionary) -> Dictionary:
+	var members: Array = []
+	for peer_id in room.players:
+		if players.has(peer_id):
+			var p: Dictionary = players[peer_id]
+			members.append({"id":peer_id,"nickname":p.nickname,"team":p.team,"kills":p.kills})
+	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"players":members}
+
+func _leave_peer(peer_id: int) -> void:
+	if not players.has(peer_id):
+		return
+	var room_id: String = players[peer_id].room_id
+	players.erase(peer_id)
+	if rooms.has(room_id):
+		rooms[room_id].players.erase(peer_id)
+		if rooms[room_id].players.is_empty():
+			rooms.erase(room_id)
+		else:
+			rooms[room_id].started = rooms[room_id].players.size() >= 2
+			_broadcast_room_info(room_id)
+
+func _on_peer_disconnected(peer_id: int) -> void:
+	_leave_peer(peer_id)
+
+func _broadcast_world_states() -> void:
+	for room_id in rooms:
+		var room: Dictionary = rooms[room_id]
+		if not room.started:
+			continue
+		var snapshot := {"room_id":room_id,"players":[]}
+		for peer_id in room.players:
+			if players.has(peer_id):
+				var p: Dictionary = players[peer_id]
+				snapshot.players.append({
+					"id":peer_id,
+					"nickname":p.nickname,
+					"team":p.team,
+					"position":p.position,
+					"yaw":p.yaw,
+					"pitch":p.pitch,
+					"health":p.health,
+					"kills":p.kills
+				})
+		for peer_id in room.players:
+			rpc_id(peer_id,"client_world_state",snapshot)
+
+func _finish_match(room_id: String, winner: String) -> void:
+	if not rooms.has(room_id):
+		return
+	var room: Dictionary = rooms[room_id]
+	for peer_id in room.players:
+		rpc_id(peer_id,"client_match_result",{"winner":winner,"room_id":room_id})
+		players[peer_id].kills = 0
+		players[peer_id].health = 100
+	room.started = false
+	_broadcast_room_info(room_id)
+
+@rpc("any_peer","call_remote","reliable")
+func server_create_room(room_name: String, nickname: String) -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	_create_room_for(peer_id,room_name.substr(0,28),nickname)
+
+@rpc("any_peer","call_remote","reliable")
+func server_join_room(room_id: String, nickname: String) -> void:
+	_join_room(multiplayer.get_remote_sender_id(),room_id,nickname)
+
+@rpc("any_peer","call_remote","reliable")
+func server_quick_match(nickname: String) -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	for room_id in rooms:
+		if rooms[room_id].players.size() < MAX_ROOM_SIZE and not rooms[room_id].started:
+			_join_room(peer_id,room_id,nickname)
+			return
+	_create_room_for(peer_id,"Quick Match",nickname)
+
+@rpc("any_peer","call_remote","reliable")
+func server_leave_room() -> void:
+	_leave_peer(multiplayer.get_remote_sender_id())
+
+@rpc("any_peer","call_remote","unreliable_ordered")
+func server_submit_state(position: Vector3, yaw: float, pitch: float) -> void:
+	var peer_id := multiplayer.get_remote_sender_id()
+	if not players.has(peer_id):
+		return
+	var p: Dictionary = players[peer_id]
+	var now := _now()
+	var elapsed := maxf(0.02,now-float(p.last_state))
+	var old_position: Vector3 = p.position
+	if position.distance_to(old_position) > 18.0*elapsed+0.65:
+		return
+	p.position = position
+	p.yaw = yaw
+	p.pitch = clampf(pitch,-1.5,1.5)
+	p.last_state = now
+	players[peer_id] = p
+
+@rpc("any_peer","call_remote","reliable")
+func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) -> void:
+	var shooter_id := multiplayer.get_remote_sender_id()
+	if not players.has(shooter_id):
+		return
+	var shooter: Dictionary = players[shooter_id]
+	var weapon: Dictionary = WEAPON_STATS.get(weapon_id,{"damage":20,"rate":0.2,"range":80.0})
+	var now := _now()
+	if now-float(shooter.last_shot) < float(weapon.rate)*0.8:
+		return
+	if direction.length() < 0.8 or direction.length() > 1.2:
+		return
+	shooter.last_shot = now
+	players[shooter_id] = shooter
+	var ray := direction.normalized()
+	var room_id: String = shooter.room_id
+	var best_target := -1
+	var best_distance := float(weapon.range)
+	for target_id in rooms[room_id].players:
+		if target_id == shooter_id or not players.has(target_id):
+			continue
+		var target: Dictionary = players[target_id]
+		if target.team == shooter.team:
+			continue
+		var offset: Vector3 = target.position+Vector3.UP*0.9-origin
+		var along := offset.dot(ray)
+		if along <= 0.0 or along >= best_distance:
+			continue
+		var perpendicular := (offset-ray*along).length()
+		if perpendicular < 0.9:
+			best_distance = along
+			best_target = target_id
+	if best_target > 0:
+		var victim: Dictionary = players[best_target]
+		victim.health -= int(weapon.damage)
+		if victim.health <= 0:
+			shooter.kills += 1
+			victim.health = 100
+			victim.position = Vector3(randf_range(-4,4),0,12 if victim.team == "blue" else -12)
+			players[shooter_id] = shooter
+			players[best_target] = victim
+			if shooter.kills >= MATCH_FRAG_LIMIT:
+				_finish_match(room_id,shooter.team)
+
+@rpc("authority","call_remote","reliable")
+func client_room_joined(_info: Dictionary) -> void:
+	pass
+
+@rpc("authority","call_remote","unreliable_ordered")
+func client_world_state(_state: Dictionary) -> void:
+	pass
+
+@rpc("authority","call_remote","reliable")
+func client_match_result(_result: Dictionary) -> void:
+	pass
+
+@rpc("authority","call_remote","reliable")
+func client_server_message(_message: String) -> void:
+	pass
