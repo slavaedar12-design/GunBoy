@@ -82,6 +82,10 @@ func _show_home() -> void:
 	_add_button(column, "ОТКРЫТЬ КЕЙС — 700 КРЕДИТОВ", _open_case)
 	_add_button(column, "ПРОФИЛЬ И СТАТИСТИКА", _show_profile)
 	_add_button(column, "НАСТРОЙКИ", _show_settings)
+	_add_button(column, "СЛОЖНОСТЬ БОТОВ: %s" % ["Лёгкая","Обычная","Сложная"][manager.bot_difficulty], func():
+		manager.bot_difficulty = (manager.bot_difficulty + 1) % 3
+		_show_home()
+	)
 	_add_button(column, "ПРОДОЛЖИТЬ", close)
 
 func _launch(mode: String) -> void:

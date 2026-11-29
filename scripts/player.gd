@@ -23,6 +23,7 @@ var reload_token := 0
 var death_pending := false
 var team := "blue"
 var aiming := false
+var aiming_mouse := false
 var crouched := false
 var recoil_return := Vector2.ZERO
 var view_model: Node3D
@@ -87,6 +88,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
+	aiming = aiming_mouse or Input.is_action_pressed("aim")
+	if Input.is_action_pressed("fire"):
+		_shoot()
+	if Input.is_action_just_pressed("reload"):
+		_reload()
+	if Input.is_action_just_pressed("switch_weapon"):
+		_switch_owned_weapon(1)
 	var target_fov := 48.0 if aiming else 75.0
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 12.0))
 	var target_y := 0.38 if crouched else 0.62
@@ -96,13 +104,21 @@ func _process(delta: float) -> void:
 		view_model.position = view_model.position.lerp(target_pos, minf(1.0, delta * 14.0))
 		view_model.rotation.x = lerpf(view_model.rotation.x, 0.0, minf(1.0, delta * 10.0))
 
+func look_by_touch(relative: Vector2) -> void:
+	if not is_instance_valid(camera):
+		return
+	var sens := float(ProfileData.settings.get("sensitivity",1.0))
+	rotate_y(-relative.x*0.004*sens)
+	camera.rotate_x(-relative.y*0.004*sens)
+	camera.rotation.x = clamp(camera.rotation.x,-1.5,1.5)
+
 func _physics_process(delta: float) -> void:
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	if Input.is_action_just_pressed("jump") and is_on_floor() and not crouched:
 		velocity.y = JUMP_VELOCITY
-	crouched = Input.is_key_pressed(KEY_CTRL)
+	crouched = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_CTRL)
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var speed := CROUCH_SPEED if crouched else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)
@@ -186,7 +202,7 @@ func _shoot() -> void:
 			var damage := int(weapon.damage)
 			if pellets > 1:
 				damage = maxi(1, int(damage / pellets))
-			hit.collider.take_damage(damage,team)
+			hit.collider.take_damage(damage,team,true)
 	var recoil := 0.014 if aiming else 0.026
 	camera.rotation.x = clamp(camera.rotation.x - recoil * (1.0 if pellets == 1 else 1.8), -1.5, 1.5)
 	if is_instance_valid(view_model):
@@ -216,7 +232,7 @@ func _reload() -> void:
 	_save_ammo()
 	reloading = false
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, attacker_team: String = "red") -> void:
 	var absorbed := mini(armor, int(amount * 0.65))
 	armor -= absorbed
 	health = max(0, health - (amount - absorbed))

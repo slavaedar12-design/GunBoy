@@ -3,6 +3,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const BOT_SCRIPT = preload("res://scripts/bot.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
+const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const MAP_SCENES = [preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
 var player: CharacterBody3D
 var score := 0
@@ -42,7 +43,7 @@ func _process(delta: float) -> void:
 		if bomb_timer <= 0.0:
 			bomb_planted = false
 			round_over = true
-			ProfileData.finish_match(true,game_mode,kills)
+			ProfileData.finish_match(game_mode == "Закладка бомбы",game_mode,kills)
 			status_label.text = "БОМБА ВЗОРВАНА — ПОБЕДА АТАКУЮЩИХ"
 	if game_mode != "Тренировка" and not round_over:
 		match_time = maxf(0.0, match_time - delta)
@@ -177,13 +178,24 @@ func register_kill() -> void:
 		ProfileData.finish_match(true,game_mode,kills)
 		status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
 
-func register_bot_kill(attacker_team: String, victim_team: String) -> void:
+func register_bot_kill(attacker_team: String, victim_team: String, attacker_is_player: bool = false) -> void:
+	if attacker_team == victim_team:
+		return
 	if game_mode == "Командный бой":
 		team_scores[attacker_team] += 1
-		_check_team_score()
-	elif game_mode == "Закладка бомбы" or game_mode == "Защита бомбы":
-		if attacker_team == "blue" and victim_team == "red":
+		if attacker_is_player:
+			kills += 1
+			ProfileData.add_kill()
 			score += 100
+		_check_team_score()
+	elif attacker_is_player and attacker_team == "blue" and victim_team == "red":
+		kills += 1
+		ProfileData.add_kill()
+		score += 100
+		if game_mode == "Бой насмерть" and kills >= 20:
+			round_over = true
+			ProfileData.finish_match(true,game_mode,kills)
+			status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
 
 func _check_team_score() -> void:
 	if int(team_scores["blue"]) >= 30 or int(team_scores["red"]) >= 30:
@@ -309,6 +321,8 @@ func _build_hud() -> void:
 	cross.add_theme_font_size_override("font_size", 32)
 	cross.add_theme_color_override("font_color", Color.WHITE)
 	layer.add_child(cross)
+	var mobile_controls := MOBILE_SCRIPT.new()
+	layer.add_child(mobile_controls)
 	status_label.text = "F1 Тренировка | F2 Бой насмерть | F3 Боты | F4 Команды | F6 Атака | F7 Защита | E Бомба | F5 Рестарт | M Карта"
 	_update_hud()
 

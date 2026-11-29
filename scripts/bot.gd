@@ -174,7 +174,7 @@ func _fire_at_target(candidate: Node3D) -> void:
 	query.exclude = [self]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider == candidate and candidate.has_method("take_damage"):
-		candidate.take_damage([5,8,12][clampi(difficulty,0,2)],team)
+		candidate.take_damage([5,8,12][clampi(difficulty,0,2)],team,false)
 
 func _move_toward(destination: Vector3, delta: float) -> void:
 	var direction := _path_direction(destination,destination-global_position)
@@ -182,12 +182,12 @@ func _move_toward(destination: Vector3, delta: float) -> void:
 	velocity.z = direction.z * move_speed
 	move_and_slide()
 
-func take_damage(amount: int, attacker_team: String = "blue") -> void:
+func take_damage(amount: int, attacker_team: String = "blue", attacker_is_player: bool = false) -> void:
 	health -= amount
 	if health <= 0:
 		var manager := get_tree().get_first_node_in_group("game_manager")
 		if manager:
-			manager.register_bot_kill(attacker_team,team)
+			manager.register_bot_kill(attacker_team,team,attacker_is_player)
 		queue_free()
 		if manager:
 			manager.call_deferred("_spawn_bot",randi_range(0,manager.bot_count-1))
