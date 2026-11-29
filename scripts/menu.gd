@@ -183,6 +183,7 @@ func _show_settings() -> void:
 	var sensitivity := float(ProfileData.settings.get("sensitivity",1.0))
 	var button_scale := float(ProfileData.settings.get("button_scale",1.0))
 	var joystick_scale := float(ProfileData.settings.get("joystick_scale",1.0))
+	var volume := float(ProfileData.settings.get("volume",0.8))
 	var column := _show_page("НАСТРОЙКИ", "Качество: %s\nЧувствительность мыши: %.2f" % [quality, sensitivity])
 	_add_button(column, "ПЕРЕКЛЮЧИТЬ ГРАФИКУ", func():
 		ProfileData.set_setting("quality", "High Quality" if quality == "Performance" else "Performance")
@@ -215,6 +216,16 @@ func _show_settings() -> void:
 	_add_button(column, "ДЖОЙСТИК −", func():
 		ProfileData.set_setting("joystick_scale",maxf(0.7,joystick_scale-0.1))
 		get_tree().call_group("mobile_controls","apply_settings")
+		_show_settings()
+	)
+	_add_button(column,"ГРОМКОСТЬ +",func():
+		ProfileData.set_setting("volume",minf(1.0,volume+0.1))
+		AudioManager.apply_settings()
+		_show_settings()
+	)
+	_add_button(column,"ГРОМКОСТЬ −",func():
+		ProfileData.set_setting("volume",maxf(0.0,volume-0.1))
+		AudioManager.apply_settings()
 		_show_settings()
 	)
 	_add_button(column, "НАЗАД", _show_home)

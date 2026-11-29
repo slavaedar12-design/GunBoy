@@ -16,6 +16,7 @@ func _ready() -> void:
 	ui_player = AudioStreamPlayer.new()
 	ui_player.volume_db = -12.0
 	add_child(ui_player)
+	apply_settings()
 
 func _make_noise(duration: float, frequency: float, noise_amount: float, decay: float) -> AudioStreamWAV:
 	return _build_wave(duration,frequency,noise_amount,decay)
@@ -59,3 +60,10 @@ func play_ui(sound_name: String = "ui") -> void:
 	if sounds.has(sound_name) and is_instance_valid(ui_player):
 		ui_player.stream = sounds[sound_name]
 		ui_player.play()
+
+func apply_settings() -> void:
+	var volume := clampf(float(ProfileData.settings.get("volume",0.8)),0.0,1.0)
+	var bus := AudioServer.get_bus_index("Master")
+	if bus >= 0:
+		AudioServer.set_bus_volume_db(bus,linear_to_db(maxf(volume,0.001)))
+		AudioServer.set_bus_mute(bus,volume <= 0.001)
