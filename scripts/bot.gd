@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 			plant_timer = 0.0
 			_move_toward(site, delta)
 			return
-	if manager and manager.bomb_planted and team == "red":
+	if manager and bool(manager.get("bomb_planted")) and team == "red":
 		var bomb_pos: Vector3 = manager.get("bomb_position")
 		var to_bomb := bomb_pos - global_position
 		to_bomb.y = 0

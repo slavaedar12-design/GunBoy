@@ -27,6 +27,7 @@ var bomb_timer := 35.0
 var bomb_position := Vector3.ZERO
 var bomb_visual: MeshInstance3D
 var remote_avatars: Dictionary = {}
+var online_room_id := ""
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -38,6 +39,8 @@ func _ready() -> void:
 	_spawn_pickups()
 	_build_hud()
 	_build_menu()
+	if not NetworkClient.room_joined.is_connected(_on_network_room_joined):
+		NetworkClient.room_joined.connect(_on_network_room_joined)
 	if not NetworkClient.world_state_received.is_connected(_on_network_world_state):
 		NetworkClient.world_state_received.connect(_on_network_world_state)
 	if not NetworkClient.match_result_received.is_connected(_on_network_match_result):
@@ -302,6 +305,11 @@ func restart_round() -> void:
 	_spawn_pickups()
 	if is_instance_valid(status_label):
 		status_label.text = "РЕЖИМ: %s" % game_mode
+
+func _on_network_room_joined(info: Dictionary) -> void:
+	online_room_id = str(info.get("id",""))
+	if is_instance_valid(status_label):
+		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
 
 func _on_network_world_state(state: Dictionary) -> void:
 	var seen: Array[String] = []

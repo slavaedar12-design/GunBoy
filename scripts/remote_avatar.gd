@@ -3,6 +3,8 @@ extends Node3D
 var body: MeshInstance3D
 var label: Label3D
 var target_position := Vector3.ZERO
+var team_color := ""
+var body_material: StandardMaterial3D
 
 func _ready() -> void:
 	var capsule := CapsuleMesh.new()
@@ -21,9 +23,12 @@ func apply_state(data: Dictionary) -> void:
 	target_position = data.get("position",Vector3.ZERO)
 	rotation.y = float(data.get("yaw",0.0))
 	label.text = "%s  %d HP" % [str(data.get("nickname","Player")),int(data.get("health",100))]
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.12,0.38,0.9) if str(data.get("team","blue")) == "blue" else Color(0.82,0.18,0.12)
-	body.material_override = material
+	var new_team := str(data.get("team","blue"))
+	if new_team != team_color:
+		team_color = new_team
+		body_material = StandardMaterial3D.new()
+		body_material.albedo_color = Color(0.12,0.38,0.9) if team_color == "blue" else Color(0.82,0.18,0.12)
+		body.material_override = body_material
 
 func _process(delta: float) -> void:
 	global_position = global_position.lerp(target_position,minf(1.0,delta*12.0))
