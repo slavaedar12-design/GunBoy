@@ -86,7 +86,11 @@ func _build() -> void:
 		3: _build_factory(p)
 		4: _build_winter(p)
 		5: _build_urban(p)
+		6: _build_vertical(p)
+		7: _build_neon(p)
 	_add_spawn_markers()
+	if map_id == 7:
+		_add_neon_lighting()
 
 func _build_city(p: Dictionary) -> void:
 	var wall: Color = p.wall
@@ -136,6 +140,11 @@ func _build_vertical(p: Dictionary) -> void:
 	_box(Vector3(-6,1.5,0),Vector3(7,0.35,3),p.wall,0.2,false,Vector3(0,0,-12))
 	_box(Vector3(6,1.5,0),Vector3(7,0.35,3),p.wall,0.2,false,Vector3(0,0,12))
 	_box(Vector3(0,5,-10),Vector3(7,0.35,2),p.accent,0.3)
+	# Two traversable ramps connect the lower lanes to the raised crosswalks.
+	_box(Vector3(-7,1.35,-5.7),Vector3(4.0,0.35,8.0),p.cover,0.18,false,Vector3(-18,0,0))
+	_box(Vector3(7,1.35,5.7),Vector3(4.0,0.35,8.0),p.cover,0.18,false,Vector3(18,0,0))
+	_box(Vector3(0,4.2,-17),Vector3(10,0.35,2.5),p.wall,0.25)
+	_box(Vector3(0,4.2,17),Vector3(10,0.35,2.5),p.wall,0.25)
 
 func _build_neon(p: Dictionary) -> void:
 	for x in [-15,-5,5,15]:
@@ -147,6 +156,18 @@ func _build_neon(p: Dictionary) -> void:
 		_box(pos,Vector3(3,2,3),p.cover,0.45)
 	_box(Vector3(0,0.08,0),Vector3(9,0.12,0.12),p.accent,0.2,true)
 	_box(Vector3(0,0.08,0),Vector3(0.12,0.12,9),p.accent,0.2,true)
+
+func _add_neon_lighting() -> void:
+	var colors := [Color(0.05,0.72,1.0),Color(1.0,0.12,0.62),Color(0.24,0.25,1.0)]
+	var positions := [Vector3(-15,3.2,-10),Vector3(15,3.2,10),Vector3(-15,3.2,10),Vector3(15,3.2,-10),Vector3(0,3.0,0)]
+	for i in range(positions.size()):
+		var lamp := OmniLight3D.new()
+		lamp.position = positions[i]
+		lamp.light_color = colors[i % colors.size()]
+		lamp.light_energy = 1.35
+		lamp.omni_range = 13.0
+		lamp.shadow_enabled = false
+		add_child(lamp)
 
 func _add_spawn_markers() -> void:
 	for pos in [Vector3(-17,0.05,18),Vector3(-8,0.05,18),Vector3(8,0.05,18),Vector3(17,0.05,18),Vector3(-17,0.05,-18),Vector3(-8,0.05,-18),Vector3(8,0.05,-18),Vector3(17,0.05,-18)]:
