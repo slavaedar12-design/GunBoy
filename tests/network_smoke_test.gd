@@ -2,7 +2,6 @@ extends Node
 
 var test_action := ""
 var test_passed := false
-const ROOM_FILE := "/tmp/gunboy-ci-room-id.txt"
 
 func _ready() -> void:
 	test_action = OS.get_environment("GUNBOY_TEST_ACTION")
@@ -30,12 +29,6 @@ func _on_room_joined(info: Dictionary) -> void:
 		if room_id.is_empty():
 			_fail("Server returned an empty room id")
 			return
-		var file := FileAccess.open_absolute(ROOM_FILE,FileAccess.WRITE)
-		if file == null:
-			_fail("Could not write room id for the second client")
-			return
-		file.store_string(room_id)
-		file.close()
 		print("ROOM_CREATED:%s" % room_id)
 	_check_started(info)
 
