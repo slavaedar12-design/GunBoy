@@ -2,6 +2,7 @@ extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const BOT_SCRIPT = preload("res://scripts/bot.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
+const MENU_SCRIPT = preload("res://scripts/menu.gd")
 var player: CharacterBody3D
 var score := 0
 var kills := 0
@@ -12,6 +13,7 @@ var status_label: Label
 var bot_count := 6
 var round_over := false
 var pickup_timer := 0.0
+var menu_ui: CanvasLayer
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -22,6 +24,7 @@ func _ready() -> void:
 	_spawn_bots()
 	_spawn_pickups()
 	_build_hud()
+	_build_menu()
 
 func _process(delta: float) -> void:
 	if game_mode != "Тренировка" and not round_over:
@@ -36,6 +39,9 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and not get_tree().paused:
+		menu_ui.open()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_F1: start_mode("Тренировка")
@@ -133,15 +139,15 @@ func _spawn_pickup() -> void:
 
 func register_kill() -> void:
 	kills += 1
+	ProfileData.add_kill()
 	score += 100
 	if game_mode == "Бой насмерть" and kills >= 20:
 		round_over = true
 		status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
-	elif game_mode == "Командный бой" and kills >= 30:
-		round_over = true
-		status_label.text = "ПОБЕДА КОМАНДЫ! — F5: новый раунд"
+	
 
 func register_player_death() -> void:
+	ProfileData.add_death()
 	if game_mode == "Тренировка":
 		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
 		await get_tree().create_timer(1.5).timeout
@@ -173,6 +179,12 @@ func restart_round() -> void:
 	_spawn_pickups()
 	if is_instance_valid(status_label):
 		status_label.text = "РЕЖИМ: %s" % game_mode
+
+func _build_menu() -> void:
+	menu_ui = MENU_SCRIPT.new()
+	menu_ui.manager = self
+	add_child(menu_ui)
+	menu_ui.open()
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()

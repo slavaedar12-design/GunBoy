@@ -32,7 +32,7 @@ jump={
 "events": [Object(InputEventKey, "physical_keycode": 32)]
 }
 
-[rendering]
+[autoload]\nProfileData="*res://scripts/profile_data.gd"\n\n[display/window]\nhandheld/orientation=1\n\n[rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false

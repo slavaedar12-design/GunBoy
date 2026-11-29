@@ -1,0 +1,163 @@
+extends CanvasLayer
+
+const WeaponCatalogScript = preload("res://scripts/weapon_catalog.gd")
+var manager: Node
+var backdrop: ColorRect
+var center: CenterContainer
+var panel: PanelContainer
+var message := ""
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 30
+	backdrop = ColorRect.new()
+	backdrop.color = Color(0.015, 0.025, 0.045, 0.92)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
+	_show_home()
+
+func open() -> void:
+	visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_show_home()
+
+func close() -> void:
+	visible = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _show_page(title: String, subtitle: String = "") -> VBoxContainer:
+	if is_instance_valid(panel):
+		panel.queue_free()
+	panel = PanelContainer.new()
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	margin.add_child(column)
+	var heading := Label.new()
+	heading.text = title
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_color_override("font_color", Color(0.42, 0.86, 1.0))
+	column.add_child(heading)
+	if not subtitle.is_empty():
+		var note := Label.new()
+		note.text = subtitle
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(note)
+	return column
+
+func _add_button(parent: VBoxContainer, caption: String, action: Callable, disabled: bool = false) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(420, 42)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.disabled = disabled
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+func _show_home() -> void:
+	var column := _show_page("GUNBOY", "Тактический FPS • Локальная версия\nКредиты: %d   Уровень: %d   Рейтинг: %d" % [ProfileData.credits, ProfileData.level, ProfileData.rating])
+	_add_button(column, "ТРЕНИРОВКА", func(): _launch("Тренировка"))
+	_add_button(column, "БОЙ С БОТАМИ", func(): _launch("Бой с ботами"))
+	_add_button(column, "АРСЕНАЛ И МАГАЗИН", _show_armory)
+	_add_button(column, "ИНВЕНТАРЬ И СКИНЫ", _show_inventory)
+	_add_button(column, "ОТКРЫТЬ КЕЙС — 700 КРЕДИТОВ", _open_case)
+	_add_button(column, "ПРОФИЛЬ И СТАТИСТИКА", _show_profile)
+	_add_button(column, "НАСТРОЙКИ", _show_settings)
+	_add_button(column, "ПРОДОЛЖИТЬ", close)
+
+func _launch(mode: String) -> void:
+	close()
+	if is_instance_valid(manager):
+		manager.start_mode(mode)
+
+func _show_armory() -> void:
+	var column := _show_page("АРСЕНАЛ", "Покупай оружие за кредиты. Уже приобретённое можно экипировать.")
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(480, 360)
+	column.add_child(scroll)
+	var list := VBoxContainer.new()
+	scroll.add_child(list)
+	for item in WeaponCatalogScript.get_all():
+		var id := str(item.id)
+		var owned := ProfileData.inventory.has(id)
+		var label := "%s  •  %s  •  %d кр." % [item.name, item.type, int(item.price)]
+		var button := Button.new()
+		button.text = label + ("  [ЭКИПИРОВАТЬ]" if owned else "  [КУПИТЬ]")
+		button.custom_minimum_size = Vector2(450, 38)
+		button.disabled = not owned and ProfileData.credits < int(item.price)
+		button.pressed.connect(func():
+			if ProfileData.inventory.has(id):
+				if is_instance_valid(manager) and is_instance_valid(manager.player):
+					manager.player.equip_weapon_by_id(id)
+				message = "Экипировано: " + str(item.name)
+			else:
+				if ProfileData.purchase_weapon(id, int(item.price)):
+					message = "Куплено: " + str(item.name)
+			_show_armory()
+		)
+		list.add_child(button)
+	var balance := Label.new()
+	balance.text = "Баланс: %d кредитов" % ProfileData.credits
+	column.add_child(balance)
+	if not message.is_empty():
+		var msg := Label.new()
+		msg.text = message
+		column.add_child(msg)
+	_add_button(column, "НАЗАД", _show_home)
+
+func _show_inventory() -> void:
+	var lines := "Оружие: " + ", ".join(PackedStringArray(ProfileData.inventory))
+	lines += "\n\nСкины: " + ", ".join(PackedStringArray(ProfileData.skins))
+	var column := _show_page("ИНВЕНТАРЬ", lines)
+	_add_button(column, "НАЗАД", _show_home)
+
+func _open_case() -> void:
+	var reward := ProfileData.open_case()
+	if bool(reward.ok):
+		var item: Dictionary = reward.reward
+		message = "ВЫПАЛО: %s — %s" % [item.name, item.rarity]
+	else:
+		message = str(reward.message)
+	var column := _show_page("КЕЙС", message)
+	_add_button(column, "ОТКРЫТЬ ЕЩЁ", _open_case, ProfileData.credits < 700)
+	_add_button(column, "НАЗАД", _show_home)
+
+func _show_profile() -> void:
+	var kd := float(ProfileData.kills) / maxf(1.0, float(ProfileData.deaths))
+	var subtitle := "%s\nУровень: %d   Опыт: %d\nКредиты: %d   MMR: %d\nУбийства: %d   Смерти: %d   K/D: %.2f\nПобеды: %d   Поражения: %d   Матчи: %d" % [ProfileData.nickname, ProfileData.level, ProfileData.xp, ProfileData.credits, ProfileData.rating, ProfileData.kills, ProfileData.deaths, kd, ProfileData.wins, ProfileData.losses, ProfileData.matches_played]
+	var column := _show_page("ПРОФИЛЬ", subtitle)
+	_add_button(column, "НАЗАД", _show_home)
+
+func _show_settings() -> void:
+	var quality := str(ProfileData.settings.get("quality","Performance"))
+	var sensitivity := float(ProfileData.settings.get("sensitivity",1.0))
+	var column := _show_page("НАСТРОЙКИ", "Качество: %s\nЧувствительность мыши: %.2f" % [quality, sensitivity])
+	_add_button(column, "ПЕРЕКЛЮЧИТЬ ГРАФИКУ", func():
+		ProfileData.set_setting("quality", "High Quality" if quality == "Performance" else "Performance")
+		_show_settings()
+	)
+	_add_button(column, "ЧУВСТВИТЕЛЬНОСТЬ +", func():
+		ProfileData.set_setting("sensitivity", minf(3.0, sensitivity + 0.1))
+		_show_settings()
+	)
+	_add_button(column, "ЧУВСТВИТЕЛЬНОСТЬ −", func():
+		ProfileData.set_setting("sensitivity", maxf(0.2, sensitivity - 0.1))
+		_show_settings()
+	)
+	_add_button(column, "НАЗАД", _show_home)

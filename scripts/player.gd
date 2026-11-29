@@ -1,28 +1,36 @@
 extends CharacterBody3D
 
+const WeaponCatalogScript = preload("res://scripts/weapon_catalog.gd")
 const WALK_SPEED := 7.0
 const SPRINT_SPEED := 10.0
+const CROUCH_SPEED := 4.0
 const JUMP_VELOCITY := 4.5
-const WEAPONS := [
-	{"name": "RIFLE", "damage": 34, "rate": 0.12, "mag": 30, "reserve": 120, "reload": 1.7},
-	{"name": "PISTOL", "damage": 22, "rate": 0.22, "mag": 12, "reserve": 60, "reload": 1.2},
-	{"name": "SNIPER", "damage": 100, "rate": 0.9, "mag": 5, "reserve": 25, "reload": 2.3}
-]
+var weapons: Array = []
 var weapon_index := 0
 var ammo := 30
 var reserve := 120
+var ammo_cache: Dictionary = {}
+var reserve_cache: Dictionary = {}
 var health := 100
 var armor := 100
-var weapon_name := "RIFLE"
+var weapon_name := "AKR"
+var weapon_id := "rifle_ak"
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
 var shot_cooldown := 0.0
 var reloading := false
 var reload_token := 0
 var death_pending := false
+var aiming := false
+var crouched := false
+var recoil_return := Vector2.ZERO
+var view_model: Node3D
+var muzzle_light: OmniLight3D
 
 func _ready() -> void:
 	add_to_group("player")
+	weapons = WeaponCatalogScript.get_all()
+	weapon_index = 0
 	_apply_weapon()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var collision := CollisionShape3D.new()
@@ -34,37 +42,69 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 0.62, 0)
 	camera.current = true
+	camera.fov = 75.0
 	add_child(camera)
+	muzzle_light = OmniLight3D.new()
+	muzzle_light.position = Vector3(0.28, -0.22, -1.05)
+	muzzle_light.light_color = Color(1.0, 0.68, 0.25)
+	muzzle_light.light_energy = 2.8
+	muzzle_light.omni_range = 4.0
+	muzzle_light.visible = false
+	camera.add_child(muzzle_light)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * 0.0025)
-		camera.rotate_x(-event.relative.y * 0.0025)
+		var sens := float(ProfileData.settings.get("sensitivity", 1.0))
+		rotate_y(-event.relative.x * 0.0025 * sens)
+		camera.rotate_x(-event.relative.y * 0.0025 * sens)
 		camera.rotation.x = clamp(camera.rotation.x, -1.5, 1.5)
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		else:
-			_shoot()
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			else:
+				_shoot()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			aiming = event.pressed
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_switch_owned_weapon(-1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_switch_owned_weapon(1)
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_R: _reload()
 			KEY_1: _switch_weapon(0)
 			KEY_2: _switch_weapon(1)
 			KEY_3: _switch_weapon(2)
-			KEY_Q: _switch_weapon((weapon_index + 1) % WEAPONS.size())
+			KEY_4: _switch_weapon(3)
+			KEY_5: _switch_weapon(4)
+			KEY_6: _switch_weapon(5)
+			KEY_Q: _switch_owned_weapon(1)
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	var target_fov := 48.0 if aiming else 75.0
+	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 12.0))
+	var target_y := 0.38 if crouched else 0.62
+	camera.position.y = lerpf(camera.position.y, target_y, minf(1.0, delta * 12.0))
+	if is_instance_valid(view_model):
+		var target_pos := Vector3(0.28, -0.25, -0.58) if not aiming else Vector3(0.08, -0.19, -0.48)
+		view_model.position = view_model.position.lerp(target_pos, minf(1.0, delta * 14.0))
+		view_model.rotation.x = lerpf(view_model.rotation.x, 0.0, minf(1.0, delta * 10.0))
 
 func _physics_process(delta: float) -> void:
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if Input.is_action_just_pressed("jump") and is_on_floor() and not crouched:
 		velocity.y = JUMP_VELOCITY
+	crouched = Input.is_key_pressed(KEY_CTRL)
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
-	var speed := SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED
+	var speed := CROUCH_SPEED if crouched else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)
 	if direction:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -73,49 +113,106 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0, WALK_SPEED)
 	move_and_slide()
 
+func _current_weapon() -> Dictionary:
+	return weapons[weapon_index]
+
+func _save_ammo() -> void:
+	ammo_cache[weapon_id] = ammo
+	reserve_cache[weapon_id] = reserve
+
 func _apply_weapon() -> void:
-	var weapon: Dictionary = WEAPONS[weapon_index]
-	weapon_name = str(weapon.name)
-	ammo = int(weapon.mag)
-	reserve = int(weapon.reserve)
+	if weapons.is_empty():
+		return
+	var data: Dictionary = _current_weapon()
+	weapon_id = str(data.id)
+	weapon_name = str(data.name)
+	ammo = int(ammo_cache.get(weapon_id, data.mag))
+	reserve = int(reserve_cache.get(weapon_id, data.reserve))
+	reloading = false
+	reload_token += 1
+	if is_instance_valid(camera):
+		if is_instance_valid(view_model):
+			view_model.queue_free()
+		view_model = WeaponCatalogScript.build_view_model(camera, weapon_id)
 
 func _switch_weapon(index: int) -> void:
-	if index < 0 or index >= WEAPONS.size() or index == weapon_index:
+	if index < 0 or index >= weapons.size():
 		return
+	var next_id := str(weapons[index].id)
+	if not ProfileData.inventory.has(next_id):
+		return
+	if index == weapon_index:
+		return
+	_save_ammo()
 	weapon_index = index
-	reload_token += 1
-	reloading = false
 	_apply_weapon()
 
+func _switch_owned_weapon(direction: int) -> void:
+	for step in range(1, weapons.size() + 1):
+		var next_index := posmod(weapon_index + direction * step, weapons.size())
+		if ProfileData.inventory.has(str(weapons[next_index].id)):
+			_switch_weapon(next_index)
+			return
+
+func equip_weapon_by_id(id: String) -> bool:
+	if not ProfileData.inventory.has(id):
+		return false
+	for i in range(weapons.size()):
+		if str(weapons[i].id) == id:
+			_save_ammo()
+			weapon_index = i
+			_apply_weapon()
+			return true
+	return false
+
 func _shoot() -> void:
-	if shot_cooldown > 0.0 or ammo <= 0 or reloading or health <= 0:
+	if shot_cooldown > 0.0 or ammo <= 0 or reloading or health <= 0 or get_tree().paused:
 		return
-	var weapon: Dictionary = WEAPONS[weapon_index]
+	var weapon: Dictionary = _current_weapon()
 	shot_cooldown = float(weapon.rate)
 	ammo -= 1
-	var spread := 0.0 if weapon_index == 2 else 0.008
-	var aim := -camera.global_transform.basis.z
-	aim += camera.global_transform.basis.x * randf_range(-spread, spread)
-	aim += camera.global_transform.basis.y * randf_range(-spread, spread)
-	var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + aim.normalized() * 180.0)
-	query.exclude = [self]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit and hit.collider.has_method("take_damage"):
-		hit.collider.take_damage(int(weapon.damage))
+	_save_ammo()
+	var spread := float(weapon.spread) * (0.42 if aiming else 1.0)
+	var pellets := int(weapon.get("pellets", 1))
+	for pellet in range(pellets):
+		var aim := -camera.global_transform.basis.z
+		aim += camera.global_transform.basis.x * randf_range(-spread, spread)
+		aim += camera.global_transform.basis.y * randf_range(-spread, spread)
+		var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + aim.normalized() * float(weapon.range))
+		query.exclude = [self]
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit and hit.collider.has_method("take_damage"):
+			var damage := int(weapon.damage)
+			if pellets > 1:
+				damage = maxi(1, int(damage / pellets))
+			hit.collider.take_damage(damage)
+	var recoil := 0.014 if aiming else 0.026
+	camera.rotation.x = clamp(camera.rotation.x - recoil * (1.0 if pellets == 1 else 1.8), -1.5, 1.5)
+	if is_instance_valid(view_model):
+		view_model.rotation.x = -0.12
+	if is_instance_valid(muzzle_light):
+		muzzle_light.visible = true
+		_flash_off()
+
+func _flash_off() -> void:
+	await get_tree().create_timer(0.045).timeout
+	if is_instance_valid(muzzle_light):
+		muzzle_light.visible = false
 
 func _reload() -> void:
-	if reloading or ammo >= int(WEAPONS[weapon_index].mag) or reserve <= 0:
+	if reloading or ammo >= int(_current_weapon().mag) or reserve <= 0:
 		return
 	reloading = true
 	reload_token += 1
 	var this_token := reload_token
-	await get_tree().create_timer(float(WEAPONS[weapon_index].reload)).timeout
+	await get_tree().create_timer(float(_current_weapon().reload)).timeout
 	if this_token != reload_token:
 		return
-	var needed := int(WEAPONS[weapon_index].mag) - ammo
+	var needed := int(_current_weapon().mag) - ammo
 	var amount := mini(needed, reserve)
 	ammo += amount
 	reserve -= amount
+	_save_ammo()
 	reloading = false
 
 func take_damage(amount: int) -> void:
@@ -134,6 +231,7 @@ func respawn() -> void:
 	death_pending = false
 	global_position = Vector3(0, 1, 16)
 	velocity = Vector3.ZERO
+	aiming = false
 	_apply_weapon()
 
 func apply_pickup(pickup_type: String, amount: int) -> bool:
@@ -147,4 +245,5 @@ func apply_pickup(pickup_type: String, amount: int) -> bool:
 		"ammo":
 			if reserve >= 240: return false
 			reserve = mini(240, reserve + amount)
+			_save_ammo()
 	return true
