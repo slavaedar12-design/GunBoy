@@ -39,7 +39,6 @@ func _ready() -> void:
 	_spawn_pickups()
 	_build_hud()
 	_build_menu()
-	call_deferred("_scan_null_meshes")
 	if not NetworkClient.room_joined.is_connected(_on_network_room_joined):
 		NetworkClient.room_joined.connect(_on_network_room_joined)
 	if not NetworkClient.world_state_received.is_connected(_on_network_world_state):
@@ -371,8 +370,3 @@ func _update_hud() -> void:
 	var time_text := "∞" if game_mode == "Тренировка" else "%02d:%02d" % [int(match_time) / 60, int(match_time) % 60]
 	hud.text = "GUNBOY  •  %s  •  %s  •  %s\nКомната: %s\nФраги: %d   Очки: %d   Команды: %d : %d\nЗдоровье: %d   Броня: %d\nОружие: %s   Патроны: %d / %d" % [game_mode, time_text, map_name, online_room_id, kills, score, int(team_scores["blue"]), int(team_scores["red"]), player.health, player.armor, player.weapon_name, player.ammo, player.reserve]
 
-func _scan_null_meshes() -> void:
-	for node in get_tree().root.find_children("*","MeshInstance3D",true,false):
-		var mesh_node := node as MeshInstance3D
-		if mesh_node.mesh == null:
-			push_error("NULL MESH NODE: %s" % str(mesh_node.get_path()))
