@@ -182,22 +182,30 @@ func _finish_match(room_id: String, winner: String) -> void:
 	_broadcast_room_info(room_id)
 
 @rpc("any_peer","call_remote","reliable")
-func server_create_room(room_name: String, nickname: String, mode: String) -> void:
+func server_create_room(room_name: String, nickname: String, mode: String, rating: int) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	_create_room_for(peer_id,room_name.substr(0,28),nickname,mode,rating)
 
 @rpc("any_peer","call_remote","reliable")
-func server_join_room(room_id: String, nickname: String) -> void:
-	_join_room(multiplayer.get_remote_sender_id(),room_id,nickname)
+func server_join_room(room_id: String, nickname: String, rating: int) -> void:
+	_join_room(multiplayer.get_remote_sender_id(),room_id,nickname,rating)
 
 @rpc("any_peer","call_remote","reliable")
-func server_quick_match(nickname: String, mode: String) -> void:
+func server_quick_match(nickname: String, mode: String, rating: int) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
 	for room_id in rooms:
 		var room: Dictionary = rooms[room_id]
-		if str(room.mode) == mode and room.players.size() < _room_capacity(room) and not room.started:
-			_join_room(peer_id,room_id,nickname)
-			return
+		if str(room.mode) != mode or room.players.size() >= _room_capacity(room) or room.started:
+			continue
+		if mode == "Соревновательный 5v5" and room.players.size() > 0:
+			var rating_sum := 0
+			for member_id in room.players:
+				rating_sum += int(players[member_id].rating)
+			var average_rating := float(rating_sum)/float(room.players.size())
+			if absf(average_rating-float(rating)) > 300.0:
+				continue
+		_join_room(peer_id,room_id,nickname,rating)
+		return
 	_create_room_for(peer_id,"Quick Match",nickname,mode,rating)
 
 @rpc("any_peer","call_remote","reliable")
