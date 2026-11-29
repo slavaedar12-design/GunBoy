@@ -21,7 +21,7 @@ const DATA := [
 	{"id":"sniper_scout","name":"SSG 08","type":"Снайперская","damage":75,"rate":0.72,"mag":10,"reserve":40,"reload":1.9,"price":3500,"range":180.0,"spread":0.003,"color":Color(0.25,0.32,0.34)},
 	{"id":"shotgun_spas","name":"SPAS","type":"Дробовик","damage":15,"rate":0.72,"mag":8,"reserve":32,"reload":2.2,"price":2300,"range":28.0,"spread":0.075,"pellets":8,"color":Color(0.35,0.27,0.20)},
 	{"id":"shotgun_m1014","name":"M1014","type":"Дробовик","damage":13,"rate":0.58,"mag":7,"reserve":35,"reload":2.0,"price":1900,"range":25.0,"spread":0.085,"pellets":9,"color":Color(0.29,0.25,0.21)},
-	{"id":"rifle_burst","name":"VX-9","type":"Автомат","damage":28,"rate":0.085,"mag":30,"reserve":120,"reload":1.7,"price":2900,"range":120.0,"spread":0.011,"color":Color(0.17,0.27,0.35)}
+	{"id":"rifle_burst","name":"VX-9","type":"Автомат","damage":28,"rate":0.085,"mag":30,"reserve":120,"reload":1.7,"price":2900,"range":120.0,"spread":0.011,"color":Color(0.17,0.27,0.35)},
 	{"id":"knife_default","name":"Tactical Knife","type":"Нож","damage":55,"rate":0.55,"mag":1,"reserve":0,"reload":0.55,"price":0,"range":2.6,"spread":0.0,"color":Color(0.42,0.45,0.48)},
 	{"id":"pistol_fiveseven","name":"Five-Seven","type":"Пистолет","damage":27,"rate":0.16,"mag":20,"reserve":80,"reload":1.4,"price":750,"range":78.0,"spread":0.012,"color":Color(0.27,0.30,0.32)},
 	{"id":"smg_mp7","name":"MP7","type":"ПП","damage":26,"rate":0.07,"mag":30,"reserve":120,"reload":1.6,"price":1800,"range":72.0,"spread":0.016,"color":Color(0.20,0.24,0.29)},
