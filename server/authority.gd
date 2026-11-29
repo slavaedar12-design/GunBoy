@@ -94,6 +94,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String, rating: int) ->
 	if room.players.size() >= _required_players(room):
 		room.started = true
 		room.started_at = _now()
+		room.started_at = _now()
 		_assign_teams(room)
 	_broadcast_room_info(room_id)
 
