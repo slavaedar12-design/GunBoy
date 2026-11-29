@@ -166,6 +166,7 @@ func restart_round() -> void:
 		player.respawn()
 	for i in range(bot_count):
 		_spawn_bot(i)
+	_spawn_pickups()
 	if is_instance_valid(status_label):
 		status_label.text = "РЕЖИМ: %s" % game_mode
 
