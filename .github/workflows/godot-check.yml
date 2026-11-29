@@ -47,7 +47,7 @@ jobs:
           godot --headless --editor --path server --quit > /tmp/godot-server.log 2>&1 || { cat /tmp/godot-server.log; exit 1; }
           cat /tmp/godot-server.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-server.log; then exit 1; fi
-      - name: Test 1v1 room start with two real ENet clients
+      - name: Test authoritative 1v1 hit with two real ENet clients
         run: |
           set -eu
           godot --headless --path server > /tmp/gunboy-server-runtime.log 2>&1 &
@@ -73,8 +73,8 @@ jobs:
           wait "$CREATE_PID" || { cat /tmp/gunboy-client-create.log; cat /tmp/gunboy-server-runtime.log; exit 1; }
           cat /tmp/gunboy-client-create.log
           cat /tmp/gunboy-client-join.log
-          grep -q "GunBoy 1v1 room-start smoke test passed" /tmp/gunboy-client-create.log
-          grep -q "GunBoy 1v1 room-start smoke test passed" /tmp/gunboy-client-join.log
+          grep -q "GunBoy 1v1 authoritative hit smoke test passed" /tmp/gunboy-client-create.log
+          grep -q "GunBoy 1v1 authoritative hit smoke test passed" /tmp/gunboy-client-join.log
           grep -q "listening on UDP 2456" /tmp/gunboy-server-runtime.log
 
   build-server:
