@@ -8,6 +8,10 @@ var panel: PanelContainer
 var message := ""
 var online_status: Label
 var online_mode_select: OptionButton
+var online_address_input: LineEdit
+var online_port_input: LineEdit
+var online_nickname_input: LineEdit
+var rooms_container: VBoxContainer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -22,6 +26,8 @@ func _ready() -> void:
 	_show_home()
 	if not NetworkClient.room_joined.is_connected(_on_room_joined):
 		NetworkClient.room_joined.connect(_on_room_joined)
+	if not NetworkClient.room_list_received.is_connected(_on_room_list_received):
+		NetworkClient.room_list_received.connect(_on_room_list_received)
 	if not NetworkClient.status_changed.is_connected(_on_network_status):
 		NetworkClient.status_changed.connect(_on_network_status)
 
@@ -91,6 +97,7 @@ func _show_home() -> void:
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — АТАКА", func(): _launch("Закладка бомбы"))
 	_add_button(column, "ЗАКЛАДКА БОМБЫ — ЗАЩИТА", func(): _launch("Защита бомбы"))
 	_add_button(column, "СЕТЕВАЯ ИГРА", _show_online)
+	_add_button(column, "ДРУЗЬЯ И ПРИГЛАШЕНИЯ", _show_friends)
 	_add_button(column, "ВЫБРАТЬ КАРТУ", _show_maps)
 	_add_button(column, "АРСЕНАЛ И МАГАЗИН", _show_armory)
 	_add_button(column, "ЭКИПИРОВКА И ЭКОНОМИКА", _show_equipment)
@@ -232,18 +239,18 @@ func _show_settings() -> void:
 
 func _show_online() -> void:
 	var column := _show_page("СЕТЕВАЯ ИГРА", "Реальный ENet-мультиплеер. Введи IP выделенного сервера и UDP-порт 2456.")
-	var address := LineEdit.new()
-	address.placeholder_text = "IP сервера (например 127.0.0.1)"
-	address.text = "127.0.0.1"
-	column.add_child(address)
-	var port := LineEdit.new()
-	port.text = "2456"
-	port.placeholder_text = "UDP порт"
-	column.add_child(port)
-	var nickname := LineEdit.new()
-	nickname.text = ProfileData.nickname
-	nickname.placeholder_text = "Никнейм"
-	column.add_child(nickname)
+	online_address_input = LineEdit.new()
+	online_address_input.placeholder_text = "IP сервера (например 127.0.0.1)"
+	online_address_input.text = "127.0.0.1"
+	column.add_child(online_address_input)
+	online_port_input = LineEdit.new()
+	online_port_input.text = "2456"
+	online_port_input.placeholder_text = "UDP порт"
+	column.add_child(online_port_input)
+	online_nickname_input = LineEdit.new()
+	online_nickname_input.text = ProfileData.nickname
+	online_nickname_input.placeholder_text = "Никнейм"
+	column.add_child(online_nickname_input)
 	online_mode_select = OptionButton.new()
 	for mode_name in ["Обычный 5v5","Соревновательный 5v5","Дуэль 1 на 1"]:
 		online_mode_select.add_item(mode_name)
@@ -256,20 +263,23 @@ func _show_online() -> void:
 	online_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(online_status)
 	_add_button(column,"СОЗДАТЬ КОМНАТУ",func():
-		ProfileData.nickname = nickname.text
+		ProfileData.nickname = online_nickname_input.text
 		ProfileData.save_profile()
-		NetworkClient.connect_and_create(address.text,int(port.text),nickname.text,online_mode_select.get_item_text(online_mode_select.selected))
+		NetworkClient.connect_and_create(online_address_input.text,int(online_port_input.text),online_nickname_input.text,online_mode_select.get_item_text(online_mode_select.selected))
 	)
 	_add_button(column,"БЫСТРЫЙ ПОИСК МАТЧА",func():
 		ProfileData.nickname = nickname.text
 		ProfileData.save_profile()
-		NetworkClient.connect_and_quick_match(address.text,int(port.text),nickname.text,online_mode_select.get_item_text(online_mode_select.selected))
+		NetworkClient.connect_and_quick_match(online_address_input.text,int(online_port_input.text),online_nickname_input.text,online_mode_select.get_item_text(online_mode_select.selected))
 	)
 	_add_button(column,"ПОДКЛЮЧИТЬСЯ ПО КОДУ",func():
 		ProfileData.nickname = nickname.text
 		ProfileData.save_profile()
-		NetworkClient.connect_and_join(address.text,int(port.text),room_id.text,nickname.text)
+		NetworkClient.connect_and_join(online_address_input.text,int(online_port_input.text),room_id.text,online_nickname_input.text)
 	)
+	_add_button(column,"ОБНОВИТЬ СПИСОК КОМНАТ",func(): NetworkClient.request_room_list(online_address_input.text,int(online_port_input.text)))
+	rooms_container = VBoxContainer.new()
+	column.add_child(rooms_container)
 	_add_button(column,"ОТКЛЮЧИТЬСЯ",func(): NetworkClient.disconnect_from_server())
 	_add_button(column,"НАЗАД",_show_home)
 
@@ -329,4 +339,65 @@ func _show_maps() -> void:
 				manager.change_map(map_index)
 			close()
 		)
+	_add_button(column,"НАЗАД",_show_home)
+
+func _on_room_list_received(rooms: Array) -> void:
+	if not is_instance_valid(rooms_container):
+		return
+	for child in rooms_container.get_children():
+		child.queue_free()
+	if rooms.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Открытых комнат пока нет."
+		rooms_container.add_child(empty_label)
+		return
+	for item in rooms:
+		var room_data: Dictionary = item
+		var room_code := str(room_data.get("id",""))
+		var room_count := int(room_data.get("player_count",0))
+		var max_players := int(room_data.get("max_players",10))
+		var room_button := Button.new()
+		room_button.text = "%s • %s • %d/%d" % [str(room_data.get("mode","Матч")),str(room_data.get("name","GunBoy")),room_count,max_players]
+		room_button.disabled = bool(room_data.get("started",false)) or room_count >= max_players
+		room_button.pressed.connect(func():
+			if is_instance_valid(online_address_input) and is_instance_valid(online_port_input) and is_instance_valid(online_nickname_input):
+				NetworkClient.connect_and_join(online_address_input.text,int(online_port_input.text),room_code,online_nickname_input.text)
+		)
+		rooms_container.add_child(room_button)
+
+func _show_friends() -> void:
+	var column := _show_page("ДРУЗЬЯ И ПРИГЛАШЕНИЯ","Список друзей хранится локально. Чтобы пригласить друга в онлайн, отправь ему код комнаты.")
+	var friend_input := LineEdit.new()
+	friend_input.placeholder_text = "Никнейм друга"
+	column.add_child(friend_input)
+	_add_button(column,"ДОБАВИТЬ ДРУГА",func():
+		if ProfileData.add_friend(friend_input.text):
+			message = "Друг добавлен"
+		else:
+			message = "Не удалось добавить: проверь никнейм или дубликат"
+		_show_friends()
+	)
+	for friend_name in ProfileData.friends:
+		var friend_row := HBoxContainer.new()
+		var friend_label := Label.new()
+		friend_label.text = str(friend_name)
+		friend_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		friend_row.add_child(friend_label)
+		var remove_button := Button.new()
+		remove_button.text = "УДАЛИТЬ"
+		remove_button.pressed.connect(func():
+			ProfileData.remove_friend(str(friend_name))
+			_show_friends()
+		)
+		friend_row.add_child(remove_button)
+		column.add_child(friend_row)
+	var invite_button := Button.new()
+	invite_button.text = "СКОПИРОВАТЬ КОД КОМНАТЫ"
+	invite_button.disabled = not NetworkClient.in_room
+	invite_button.pressed.connect(func():
+		var invite_code := str(NetworkClient.room_info.get("id",""))
+		DisplayServer.clipboard_set("GunBoy • %s • сервер: %s:2456" % [invite_code,online_address_input.text if is_instance_valid(online_address_input) else "IP сервера"])
+		message = "Приглашение скопировано"
+	)
+	column.add_child(invite_button)
 	_add_button(column,"НАЗАД",_show_home)
