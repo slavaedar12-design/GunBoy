@@ -4,4 +4,4 @@
 
 [node name="Vertical" type="Node3D"]
 script = ExtResource("1")
-map_id = 3
+map_id = 6
