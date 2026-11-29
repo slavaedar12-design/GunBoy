@@ -34,7 +34,7 @@ func _draw() -> void:
 	for bot in get_tree().get_nodes_in_group("bots"):
 		if not (bot is Node3D):
 			continue
-		var bot_color := Color(0.95,0.22,0.16) if str(bot.get("team","red")) == "red" else Color(0.18,0.52,1.0)
+		var bot_color := Color(0.95,0.22,0.16) if str(bot.get("team")) == "red" else Color(0.18,0.52,1.0)
 		draw_circle(_world_to_map(bot.global_position),4.0,bot_color)
 	var player := get_tree().get_first_node_in_group("player")
 	if is_instance_valid(player):
