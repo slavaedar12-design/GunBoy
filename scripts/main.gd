@@ -161,17 +161,30 @@ func _build_arena() -> void:
 	_load_map(0)
 
 func change_map(index: int) -> void:
+	if NetworkClient.is_online():
+		return
 	_load_map(clampi(index,0,MAP_SCENES.size()-1))
 	if is_instance_valid(player):
 		player.respawn()
 	for node in get_tree().get_nodes_in_group("bots"):
 		node.queue_free()
+	for node in get_tree().get_nodes_in_group("pickups"):
+		node.queue_free()
 	_spawn_bots()
+	_spawn_pickups()
 
 func _build_arena_variant() -> void:
+	if NetworkClient.is_online():
+		return
 	_load_map((map_index + 1) % MAP_SCENES.size())
 	if is_instance_valid(player):
 		player.respawn()
+	for node in get_tree().get_nodes_in_group("bots"):
+		node.queue_free()
+	for node in get_tree().get_nodes_in_group("pickups"):
+		node.queue_free()
+	_spawn_bots()
+	_spawn_pickups()
 
 func _load_map(index: int) -> void:
 	map_index = index
@@ -358,6 +371,10 @@ func start_mode(mode: String) -> void:
 	restart_round()
 
 func restart_round() -> void:
+	if NetworkClient.is_online() and game_mode == "Онлайн":
+		if is_instance_valid(status_label):
+			status_label.text = "ОНЛАЙН: раунд управляется сервером"
+		return
 	kills = 0
 	score = 0
 	team_scores = {"blue":0,"red":0}
@@ -402,7 +419,9 @@ func _on_network_room_updated(info: Dictionary) -> void:
 		status_label.text = "ОНЛАЙН • КОМНАТА %s • ИГРОКОВ: %d" % [online_room_id,int(info.get("player_count",1))]
 
 func _on_network_world_state(state: Dictionary) -> void:
+	match_time = float(state.get("time_left",match_time))
 	var seen: Array[String] = []
+	var scoreboard_members: Array = []
 	if state.has("scores"):
 		team_scores = state.get("scores")
 	if state.has("time_left"):
@@ -428,6 +447,7 @@ func _on_network_world_state(state: Dictionary) -> void:
 			network_kills = server_kills
 			network_deaths = server_deaths
 			continue
+		scoreboard_members.append({"id":peer_id,"nickname":str(data.get("nickname","Player")),"team":str(data.get("team","red")),"kills":int(data.get("kills",0))})
 		seen.append(peer_id)
 		if not remote_avatars.has(peer_id):
 			var avatar := Node3D.new()
@@ -435,6 +455,15 @@ func _on_network_world_state(state: Dictionary) -> void:
 			add_child(avatar)
 			remote_avatars[peer_id] = avatar
 		remote_avatars[peer_id].apply_state(data)
+	if NetworkClient.is_online():
+		var own_data := {}
+		for data in state.get("players",[]):
+			if str(data.get("id","")) == str(multiplayer.get_unique_id()):
+				own_data = {"id":str(data.get("id","")),"nickname":ProfileData.nickname,"team":str(data.get("team","blue")),"kills":int(data.get("kills",0))}
+				break
+		if not own_data.is_empty():
+			scoreboard_members.append(own_data)
+		NetworkClient.room_info["players"] = scoreboard_members
 	for peer_id in remote_avatars.keys():
 		if not seen.has(str(peer_id)):
 			remote_avatars[peer_id].queue_free()
