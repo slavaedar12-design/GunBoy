@@ -28,6 +28,7 @@ var crouched := false
 var recoil_return := Vector2.ZERO
 var view_model: Node3D
 var muzzle_light: OmniLight3D
+var network_sync_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -89,6 +90,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(camera):
 		return
+	if NetworkClient.is_online():
+		network_sync_timer -= delta
+		if network_sync_timer <= 0.0:
+			network_sync_timer = 0.1
+			NetworkClient.send_player_state(global_position,rotation.y,camera.rotation.x)
 	aiming = aiming_mouse or Input.is_action_pressed("aim")
 	if Input.is_action_pressed("fire"):
 		_shoot()
@@ -198,12 +204,15 @@ func _shoot() -> void:
 		aim += camera.global_transform.basis.y * randf_range(-spread, spread)
 		var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + aim.normalized() * float(weapon.range))
 		query.exclude = [self]
-		var hit := get_world_3d().direct_space_state.intersect_ray(query)
-		if hit and hit.collider.has_method("take_damage"):
-			var damage := int(weapon.damage)
-			if pellets > 1:
-				damage = maxi(1, int(damage / pellets))
-			hit.collider.take_damage(damage,team,true)
+		if NetworkClient.is_online():
+			NetworkClient.send_shot(camera.global_position,aim.normalized(),weapon_id)
+		else:
+			var hit := get_world_3d().direct_space_state.intersect_ray(query)
+			if hit and hit.collider.has_method("take_damage"):
+				var damage := int(weapon.damage)
+				if pellets > 1:
+					damage = maxi(1, int(damage / pellets))
+				hit.collider.take_damage(damage,team,true)
 	var recoil := 0.014 if aiming else 0.026
 	camera.rotation.x = clamp(camera.rotation.x - recoil * (1.0 if pellets == 1 else 1.8), -1.5, 1.5)
 	if is_instance_valid(view_model):

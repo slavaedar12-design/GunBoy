@@ -4,6 +4,7 @@ const BOT_SCRIPT = preload("res://scripts/bot.gd")
 const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
+const REMOTE_SCRIPT = preload("res://scripts/remote_avatar.gd")
 const MAP_SCENES = [preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
 var player: CharacterBody3D
 var score := 0
@@ -25,6 +26,7 @@ var bomb_planted := false
 var bomb_timer := 35.0
 var bomb_position := Vector3.ZERO
 var bomb_visual: MeshInstance3D
+var remote_avatars: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("game_manager")
@@ -36,6 +38,10 @@ func _ready() -> void:
 	_spawn_pickups()
 	_build_hud()
 	_build_menu()
+	if not NetworkClient.world_state_received.is_connected(_on_network_world_state):
+		NetworkClient.world_state_received.connect(_on_network_world_state)
+	if not NetworkClient.match_result_received.is_connected(_on_network_match_result):
+		NetworkClient.match_result_received.connect(_on_network_match_result)
 
 func _process(delta: float) -> void:
 	if bomb_planted and not round_over:
@@ -136,6 +142,8 @@ func _spawn_player() -> void:
 	add_child(player)
 
 func _spawn_bots() -> void:
+	if game_mode == "Онлайн":
+		return
 	for i in range(bot_count):
 		_spawn_bot(i)
 
@@ -268,7 +276,7 @@ func register_player_death() -> void:
 
 func start_mode(mode: String) -> void:
 	game_mode = mode
-	bot_count = 8 if mode == "Командный бой" else 6
+	bot_count = 0 if mode == "Онлайн" else (8 if mode == "Командный бой" else 6)
 	if is_instance_valid(player):
 		player.team = "red" if mode == "Защита бомбы" else "blue"
 	restart_round()
@@ -294,6 +302,28 @@ func restart_round() -> void:
 	_spawn_pickups()
 	if is_instance_valid(status_label):
 		status_label.text = "РЕЖИМ: %s" % game_mode
+
+func _on_network_world_state(state: Dictionary) -> void:
+	var seen: Array[String] = []
+	for data in state.get("players",[]):
+		var peer_id := str(data.get("id",""))
+		if peer_id == str(multiplayer.get_unique_id()):
+			continue
+		seen.append(peer_id)
+		if not remote_avatars.has(peer_id):
+			var avatar := Node3D.new()
+			avatar.set_script(REMOTE_SCRIPT)
+			add_child(avatar)
+			remote_avatars[peer_id] = avatar
+		remote_avatars[peer_id].apply_state(data)
+	for peer_id in remote_avatars.keys():
+		if not seen.has(str(peer_id)):
+			remote_avatars[peer_id].queue_free()
+			remote_avatars.erase(peer_id)
+
+func _on_network_match_result(result: Dictionary) -> void:
+	round_over = true
+	status_label.text = "ОНЛАЙН-МАТЧ ЗАВЕРШЁН — победитель: %s" % str(result.get("winner","?"))
 
 func _build_menu() -> void:
 	menu_ui = MENU_SCRIPT.new()
