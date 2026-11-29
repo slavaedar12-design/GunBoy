@@ -52,6 +52,14 @@ static func build_view_model(parent: Node3D, weapon_id: String, skin_id: String 
 	dark_mat.albedo_color = Color(0.055, 0.065, 0.075)
 	dark_mat.metallic = 0.35
 	dark_mat.roughness = 0.48
+	var sleeve_mat := StandardMaterial3D.new()
+	sleeve_mat.albedo_color = Color(0.075,0.09,0.11)
+	var glove_mat := StandardMaterial3D.new()
+	glove_mat.albedo_color = Color(0.22,0.20,0.17)
+	_add_capsule(root,Vector3(-0.15,-0.16,0.12),0.055,0.36,sleeve_mat,Vector3(0,0,-0.55))
+	_add_capsule(root,Vector3(0.16,-0.16,0.12),0.055,0.36,sleeve_mat,Vector3(0,0,0.55))
+	_add_capsule(root,Vector3(-0.07,-0.11,-0.12),0.045,0.13,glove_mat)
+	_add_capsule(root,Vector3(0.07,-0.11,-0.12),0.045,0.13,glove_mat)
 	_add_box(root, Vector3(0, 0, 0), Vector3(0.13, 0.13, 0.42), body_mat)
 	_add_box(root, Vector3(0, -0.085, 0.13), Vector3(0.11, 0.19, 0.13), dark_mat)
 	_add_box(root, Vector3(0, -0.14, 0.18), Vector3(0.09, 0.15, 0.10), body_mat)
@@ -85,5 +93,16 @@ static func _add_cylinder(parent: Node3D, pos: Vector3, radius: float, length: f
 	mesh.mesh = shape
 	mesh.position = pos
 	mesh.rotation.x = PI / 2.0
+	mesh.material_override = material
+	parent.add_child(mesh)
+
+static func _add_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, material: Material, rotation: Vector3 = Vector3.ZERO) -> void:
+	var mesh := MeshInstance3D.new()
+	var shape := CapsuleMesh.new()
+	shape.radius = radius
+	shape.height = height
+	mesh.mesh = shape
+	mesh.position = pos
+	mesh.rotation = rotation
 	mesh.material_override = material
 	parent.add_child(mesh)
