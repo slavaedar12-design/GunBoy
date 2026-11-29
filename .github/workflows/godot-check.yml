@@ -164,6 +164,8 @@ jobs:
           test -d /usr/lib/android-sdk/platform-tools
           test -f /usr/lib/jvm/java-17-openjdk-amd64/bin/java
           test -f /root/debug.keystore
+          keytool -genkeypair -noprompt -keyalg RSA -keysize 2048 -alias gunboyci -keypass android -keystore /root/gunboy-ci-release.keystore -storepass android -dname "CN=GunBoy CI,O=GunBoy,C=US" -validity 10000
+          test -f /root/gunboy-ci-release.keystore
           test -f ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/android_debug.apk
       - name: Export Android APK
         run: |
