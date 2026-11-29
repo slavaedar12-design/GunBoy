@@ -33,6 +33,7 @@ func _ready() -> void:
 	mat.roughness = 0.58
 	body_mesh.material_override = mat
 	add_child(body_mesh)
+	_build_character_details(mat.albedo_color)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.42
@@ -192,3 +193,62 @@ func take_damage(amount: int, attacker_team: String = "blue", attacker_is_player
 		queue_free()
 		if manager:
 			manager.call_deferred("_spawn_bot",randi_range(0,int(manager.get("bot_count"))-1))
+
+func _build_character_details(team_color: Color) -> void:
+	var armor_mat := StandardMaterial3D.new()
+	armor_mat.albedo_color = Color(0.055,0.075,0.09)
+	armor_mat.metallic = 0.35
+	var team_mat := StandardMaterial3D.new()
+	team_mat.albedo_color = team_color.lightened(0.12)
+	team_mat.metallic = 0.18
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = Color(0.55,0.38,0.27)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head_mesh.height = 0.44
+	head.mesh = head_mesh
+	head.position = Vector3(0,0.88,0)
+	head.material_override = skin_mat
+	add_child(head)
+	_add_detail_box(Vector3(0,0.88,-0.19),Vector3(0.30,0.09,0.035),armor_mat)
+	_add_detail_box(Vector3(0,0.13,-0.12),Vector3(0.58,0.43,0.22),team_mat)
+	_add_detail_box(Vector3(0,0.13,0.14),Vector3(0.42,0.40,0.18),armor_mat)
+	for side in [-1.0,1.0]:
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.17
+		shoulder_mesh.height = 0.30
+		shoulder.mesh = shoulder_mesh
+		shoulder.position = Vector3(side*0.39,0.32,0)
+		shoulder.material_override = team_mat
+		add_child(shoulder)
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.105
+		arm_mesh.height = 0.68
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side*0.40,-0.02,-0.015)
+		arm.rotation.z = side*0.16
+		arm.material_override = armor_mat
+		add_child(arm)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.14
+		leg_mesh.height = 0.72
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side*0.17,-0.70,0.015)
+		leg.material_override = armor_mat
+		add_child(leg)
+	_add_detail_box(Vector3(0,0.28,0.25),Vector3(0.40,0.46,0.20),armor_mat)
+	_add_detail_box(Vector3(0.35,-0.02,-0.30),Vector3(0.10,0.11,0.48),armor_mat)
+	_add_detail_box(Vector3(0.35,-0.04,-0.55),Vector3(0.045,0.045,0.34),team_mat)
+
+func _add_detail_box(pos: Vector3, size: Vector3, material: Material) -> void:
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = size
+	mesh.mesh = box
+	mesh.position = pos
+	mesh.material_override = material
+	add_child(mesh)
