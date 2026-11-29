@@ -132,6 +132,10 @@ func client_room_joined(info: Dictionary) -> void:
 			var local_player := get_tree().get_first_node_in_group("player")
 			if is_instance_valid(local_player):
 				local_player.set("team",str(member.get("team","blue")))
+				if not was_in_room and member.has("position"):
+					var server_spawn: Vector3 = member.position
+					local_player.global_position = server_spawn + Vector3.UP
+					local_player.velocity = Vector3.ZERO
 	status_changed.emit("Комната %s • игроков: %d" % [str(info.get("name","GunBoy")),int(info.get("player_count",1))])
 	if was_in_room:
 		room_updated.emit(info)
