@@ -117,7 +117,7 @@ func _room_snapshot(room: Dictionary) -> Dictionary:
 	for peer_id in room.players:
 		if players.has(peer_id):
 			var p: Dictionary = players[peer_id]
-			members.append({"id":peer_id,"nickname":p.nickname,"team":p.team,"kills":p.kills})
+			members.append({"id":peer_id,"nickname":p.nickname,"team":p.team,"kills":p.kills,"position":p.position})
 	return {"id":room.id,"name":room.name,"player_count":room.players.size(),"started":room.started,"mode":room.mode,"time_left":maxf(0.0,300.0-(_now()-float(room.get("started_at",_now())))),"players":members}
 
 func _leave_peer(peer_id: int) -> void:
@@ -221,6 +221,8 @@ func server_submit_state(position: Vector3, yaw: float, pitch: float) -> void:
 	var now := _now()
 	var elapsed := maxf(0.02,now-float(p.last_state))
 	var old_position: Vector3 = p.position
+	if absf(position.x) > 24.0 or absf(position.z) > 24.0 or position.y < -0.5 or position.y > 4.0:
+		return
 	if position.distance_to(old_position) > 18.0*elapsed+0.65:
 		return
 	p.position = position
@@ -235,7 +237,12 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 	if not players.has(shooter_id):
 		return
 	var shooter: Dictionary = players[shooter_id]
-	var weapon: Dictionary = WEAPON_STATS.get(weapon_id,{"damage":20,"rate":0.2,"range":80.0})
+	var room_id: String = shooter.room_id
+	if not rooms.has(room_id) or not bool(rooms[room_id].started):
+		return
+	if not WEAPON_STATS.has(weapon_id):
+		return
+	var weapon: Dictionary = WEAPON_STATS[weapon_id]
 	var now := _now()
 	if origin.distance_to(shooter.position+Vector3.UP*0.62) > 2.5:
 		return
@@ -246,7 +253,6 @@ func server_submit_shot(origin: Vector3, direction: Vector3, weapon_id: String) 
 	shooter.last_shot = now
 	players[shooter_id] = shooter
 	var ray := direction.normalized()
-	var room_id: String = shooter.room_id
 	var best_target := -1
 	var best_distance := float(weapon.range)
 	for target_id in rooms[room_id].players:
