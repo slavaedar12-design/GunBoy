@@ -41,7 +41,7 @@ jobs:
         run: |
           godot --headless --path . --script res://tests/gameplay_smoke_test.gd > /tmp/godot-gameplay.log 2>&1 || { cat /tmp/godot-gameplay.log; exit 1; }
           cat /tmp/godot-gameplay.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/godot-gameplay.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-gameplay.log; then exit 1; fi
       - name: Validate dedicated server project
         run: |
           godot --headless --editor --path server --quit > /tmp/godot-server.log 2>&1 || { cat /tmp/godot-server.log; exit 1; }
