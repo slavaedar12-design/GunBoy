@@ -26,17 +26,17 @@ jobs:
         run: |
           godot --headless --editor --path . --quit > /tmp/godot-import.log 2>&1 || { cat /tmp/godot-import.log; exit 1; }
           cat /tmp/godot-import.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-import.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/godot-import.log; then exit 1; fi
       - name: Headless startup smoke test
         run: |
           godot --headless --path . --quit-after 5 > /tmp/godot-runtime.log 2>&1 || { cat /tmp/godot-runtime.log; exit 1; }
           cat /tmp/godot-runtime.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-runtime.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/godot-runtime.log; then exit 1; fi
       - name: Validate dedicated server project
         run: |
           godot --headless --editor --path server --quit > /tmp/godot-server.log 2>&1 || { cat /tmp/godot-server.log; exit 1; }
           cat /tmp/godot-server.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR: Failed to load script" /tmp/godot-server.log; then exit 1; fi
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/godot-server.log; then exit 1; fi
 
   build-server:
     needs: validate
