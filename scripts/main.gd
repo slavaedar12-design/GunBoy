@@ -143,6 +143,10 @@ func register_kill() -> void:
 
 func register_player_death() -> void:
 	if game_mode == "Тренировка":
+		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
+		await get_tree().create_timer(1.5).timeout
+		if is_instance_valid(player):
+			player.respawn()
 		return
 	status_label.text = "ТЫ УСТРАНЁН — возрождение через 3 секунды"
 	await get_tree().create_timer(3.0).timeout
