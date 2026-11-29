@@ -223,7 +223,7 @@ func _shoot() -> void:
 			var hit := get_world_3d().direct_space_state.intersect_ray(query)
 			if hit and hit.collider.has_method("take_damage"):
 				var damage := int(weapon.damage)
-				var headshot := hit.position.y > hit.collider.global_position.y + 0.55
+				var headshot: bool = float(hit.position.y) > float(hit.collider.global_position.y) + 0.55
 				if headshot:
 					damage = int(damage * 1.5)
 					ProfileData.headshots += 1
