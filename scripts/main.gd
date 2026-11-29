@@ -153,12 +153,12 @@ func change_map(index: int) -> void:
 func _build_arena_variant() -> void:
 	_load_map((map_index + 1) % MAP_SCENES.size())
 	if is_instance_valid(player):
-		player.global_position = Vector3(0, 1, 16)
-		player.velocity = Vector3.ZERO
+		player.respawn()
 
 func _load_map(index: int) -> void:
 	map_index = index
 	if is_instance_valid(map_root):
+		remove_child(map_root)
 		map_root.queue_free()
 	map_root = MAP_SCENES[map_index].instantiate()
 	add_child(map_root)
