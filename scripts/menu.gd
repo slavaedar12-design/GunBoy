@@ -321,7 +321,7 @@ func _show_equipment() -> void:
 
 func _show_maps() -> void:
 	var column := _show_page("ВЫБОР КАРТЫ","Выбери арену для следующего раунда.")
-	var names := ["Dust Zone","Mirage City","Inferno Streets","Industrial","Winter Base","Urban Strike"]
+	var names := ["Dust Zone","Mirage City","Inferno Streets","Industrial","Winter Base","Urban Strike","Vertical City","Neon Port"]
 	for i in range(names.size()):
 		var map_index := i
 		_add_button(column,names[i],func():
