@@ -508,7 +508,7 @@ func _refresh_scoreboard() -> void:
 	else:
 		lines.append("BLUE   %-20s  Фраги: %d" % [ProfileData.nickname,kills])
 		for bot in get_tree().get_nodes_in_group("bots"):
-			lines.append("%-7s  %-20s  HP: %d" % [str(bot.get("team","red")).to_upper(),str(bot.name),int(bot.get("health",0))])
+			lines.append("%-7s  %-20s  HP: %d" % [str(bot.get("team")).to_upper(),str(bot.name),int(bot.get("health"))])
 	if lines.size() <= 4:
 		lines.append("Ожидание игроков...")
 	scoreboard_label.text = "\n".join(lines)
