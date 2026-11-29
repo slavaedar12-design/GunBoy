@@ -238,7 +238,7 @@ func register_bot_kill(attacker_team: String, victim_team: String, attacker_is_p
 		team_scores[attacker_team] += 1
 		if attacker_is_player:
 			kills += 1
-			ProfileData.add_kill(true)
+			ProfileData.add_kill(false)
 			score += 100
 		_check_team_score()
 	elif attacker_is_player and attacker_team == "blue" and victim_team == "red":
