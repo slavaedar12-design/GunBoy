@@ -20,6 +20,7 @@ var menu_ui: CanvasLayer
 var map_root: Node3D
 var map_index := 0
 var map_name := "Старый квартал"
+var sun_light: DirectionalLight3D
 var bot_difficulty := 1
 var team_scores := {"blue":0,"red":0}
 var bomb_planted := false
@@ -94,8 +95,10 @@ func _build_environment() -> void:
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
+	sun_light = sun
 	sun.rotation_degrees = Vector3(-52, -28, 0)
 	sun.light_energy = 1.4
+	sun.shadow_enabled = str(ProfileData.settings.get("quality","Performance")) == "High Quality"
 	add_child(sun)
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBody3D:
@@ -117,6 +120,10 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBo
 	body.add_child(collision)
 	parent.add_child(body)
 	return body
+
+func apply_quality_settings() -> void:
+	if is_instance_valid(sun_light):
+		sun_light.shadow_enabled = str(ProfileData.settings.get("quality","Performance")) == "High Quality"
 
 func _build_arena() -> void:
 	_load_map(0)

@@ -177,6 +177,7 @@ func _show_settings() -> void:
 	var column := _show_page("НАСТРОЙКИ", "Качество: %s\nЧувствительность мыши: %.2f" % [quality, sensitivity])
 	_add_button(column, "ПЕРЕКЛЮЧИТЬ ГРАФИКУ", func():
 		ProfileData.set_setting("quality", "High Quality" if quality == "Performance" else "Performance")
+		if is_instance_valid(manager): manager.apply_quality_settings()
 		_show_settings()
 	)
 	_add_button(column, "ЧУВСТВИТЕЛЬНОСТЬ +", func():

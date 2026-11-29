@@ -226,6 +226,8 @@ func _shoot() -> void:
 		else:
 			var hit := get_world_3d().direct_space_state.intersect_ray(query)
 			if hit and hit.collider.has_method("take_damage"):
+				if hit.collider.is_in_group("bots") and str(hit.collider.get("team")) == team:
+					continue
 				var damage := int(weapon.damage)
 				var headshot: bool = float(hit.position.y) > float(hit.collider.global_position.y) + 0.55
 				if headshot:
