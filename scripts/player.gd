@@ -23,6 +23,8 @@ var body_collision: CollisionShape3D
 var body_capsule: CapsuleShape3D
 var shot_cooldown := 0.0
 var reloading := false
+var reload_anim_timer := 0.0
+var reload_anim_total := 1.0
 var reload_token := 0
 var death_pending := false
 var team := "blue"
@@ -123,13 +125,23 @@ func _process(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, target_fov, minf(1.0, delta * 12.0))
 	var target_y := 0.38 if crouched else 0.62
 	camera.position.y = lerpf(camera.position.y, target_y, minf(1.0, delta * 12.0))
-	if is_instance_valid(view_model) and not inspecting and not reloading:
-		var target_pos := Vector3(0.28, -0.25, -0.58) if not aiming else Vector3(0.08, -0.19, -0.48)
-		var movement_amount := clampf(Vector2(velocity.x,velocity.z).length()/SPRINT_SPEED,0.0,1.0)
-		var bob_phase := float(Time.get_ticks_msec())*0.012
-		var weapon_bob := Vector3(sin(bob_phase)*0.012,absf(cos(bob_phase))*0.012,0.0)*movement_amount
-		view_model.position = view_model.position.lerp(target_pos+weapon_bob,minf(1.0,delta*14.0))
-		view_model.rotation.x = lerpf(view_model.rotation.x,0.0,minf(1.0,delta*10.0))
+	if is_instance_valid(view_model) and not inspecting:
+		var target_pos := Vector3(0.28,-0.25,-0.58) if not aiming else Vector3(0.08,-0.19,-0.48)
+		var target_rotation := 0.0
+		if reloading:
+			reload_anim_timer = maxf(0.0,reload_anim_timer-delta)
+			var progress := clampf(1.0-reload_anim_timer/maxf(0.01,reload_anim_total),0.0,1.0)
+			var dip := sin(progress*PI)
+			target_pos.y -= dip*0.24
+			target_pos.z += dip*0.08
+			target_rotation = dip*0.55
+		else:
+			var movement_amount := clampf(Vector2(velocity.x,velocity.z).length()/SPRINT_SPEED,0.0,1.0)
+			var bob_phase := float(Time.get_ticks_msec())*0.012
+			var weapon_bob := Vector3(sin(bob_phase)*0.012,absf(cos(bob_phase))*0.012,0.0)*movement_amount
+			target_pos += weapon_bob
+		view_model.position = view_model.position.lerp(target_pos,minf(1.0,delta*14.0))
+		view_model.rotation.x = lerpf(view_model.rotation.x,target_rotation,minf(1.0,delta*12.0))
 
 func look_by_touch(relative: Vector2) -> void:
 	if not is_instance_valid(camera):
