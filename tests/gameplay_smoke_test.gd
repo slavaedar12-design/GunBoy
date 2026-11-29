@@ -7,6 +7,8 @@ const MAP_PATHS := [
 	"res://scenes/maps/factory.tscn",
 	"res://scenes/maps/winter.tscn",
 	"res://scenes/maps/urban.tscn",
+	"res://scenes/maps/vertical.tscn",
+	"res://scenes/maps/neon.tscn",
 ]
 const WEAPON_CATALOG := preload("res://scripts/weapon_catalog.gd")
 
@@ -45,5 +47,5 @@ func _run_smoke_tests() -> void:
 				push_error("Weapon entry is missing %s: %s" % [required_field,str(weapon)])
 				quit(1)
 				return
-	print("GunBoy smoke tests passed: %d maps and %d weapon models" % [MAP_PATHS.size(),weapons.size()])
+	print("GunBoy smoke tests passed: %d maps and %d weapon entries" % [MAP_PATHS.size(),weapons.size()])
 	quit(0)
