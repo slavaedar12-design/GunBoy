@@ -503,7 +503,8 @@ func _refresh_scoreboard() -> void:
 		""
 	]
 	if NetworkClient.is_online():
-		for member in NetworkClient.room_info.get("players",[]):
+		var online_members: Array = NetworkClient.room_info["players"] if NetworkClient.room_info.has("players") else []
+		for member in online_members:
 			lines.append("%-7s  %-20s  Фраги: %d" % [str(member.get("team","?")).to_upper(),str(member.get("nickname","Player")),int(member.get("kills",0))])
 	else:
 		lines.append("BLUE   %-20s  Фраги: %d" % [ProfileData.nickname,kills])
