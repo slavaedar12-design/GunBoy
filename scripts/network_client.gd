@@ -5,6 +5,7 @@ signal room_updated(info: Dictionary)
 signal world_state_received(state: Dictionary)
 signal status_changed(message: String)
 signal match_result_received(result: Dictionary)
+signal room_list_received(rooms: Array)
 
 var peer: ENetMultiplayerPeer
 var in_room := false
@@ -17,6 +18,13 @@ var pending_rating := 1000
 
 func is_online() -> bool:
 	return peer != null and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and in_room
+
+func request_room_list(address: String, port: int) -> void:
+	pending_action = "list"
+	if is_online():
+		rpc_id(1,"server_list_rooms")
+	else:
+		_connect(address,port)
 
 func connect_and_create(address: String, port: int, nickname: String, match_mode: String = "Обычный 5v5") -> void:
 	pending_action = "create"
@@ -74,6 +82,8 @@ func _on_connected() -> void:
 		rpc_id(1,"server_quick_match",pending_nickname,pending_mode,pending_rating)
 	elif pending_action == "join":
 		rpc_id(1,"server_join_room",pending_room_name,pending_nickname,pending_rating)
+	elif pending_action == "list":
+		rpc_id(1,"server_list_rooms")
 
 func _on_connection_failed() -> void:
 	in_room = false
@@ -97,6 +107,10 @@ func send_player_state(position: Vector3, yaw: float, pitch: float) -> void:
 func send_shot(origin: Vector3, direction: Vector3, weapon_id: String) -> void:
 	if is_online():
 		rpc_id(1,"server_submit_shot",origin,direction,weapon_id)
+
+@rpc("any_peer","call_remote","reliable")
+func server_list_rooms() -> void:
+	pass
 
 @rpc("any_peer","call_remote","reliable")
 func server_create_room(_room_name: String, _nickname: String, _mode: String, _rating: int) -> void:
@@ -154,3 +168,7 @@ func client_match_result(result: Dictionary) -> void:
 @rpc("authority","call_remote","reliable")
 func client_server_message(message: String) -> void:
 	status_changed.emit(message)
+
+@rpc("authority","call_remote","reliable")
+func client_room_list(rooms: Array) -> void:
+	room_list_received.emit(rooms)
