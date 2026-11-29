@@ -18,6 +18,8 @@ var weapon_name := "AKR"
 var weapon_id := "rifle_ak"
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera: Camera3D
+var body_collision: CollisionShape3D
+var body_capsule: CapsuleShape3D
 var shot_cooldown := 0.0
 var reloading := false
 var reload_token := 0
@@ -39,12 +41,12 @@ func _ready() -> void:
 	weapon_index = 0
 	_apply_weapon()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var collision := CollisionShape3D.new()
-	var capsule := CapsuleShape3D.new()
-	capsule.height = 1.8
-	capsule.radius = 0.38
-	collision.shape = capsule
-	add_child(collision)
+	body_collision = CollisionShape3D.new()
+	body_capsule = CapsuleShape3D.new()
+	body_capsule.height = 1.8
+	body_capsule.radius = 0.38
+	body_collision.shape = body_capsule
+	add_child(body_collision)
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 0.62, 0)
 	camera.current = true
@@ -133,6 +135,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		AudioManager.play_3d("jump",self,global_position)
 	crouched = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_CTRL)
+	body_capsule.height = move_toward(body_capsule.height,1.2 if crouched else 1.8,delta*4.0)
+	body_collision.position.y = -0.3 if crouched else 0.0
 	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 	var speed := CROUCH_SPEED if crouched else (SPRINT_SPEED if Input.is_key_pressed(KEY_SHIFT) else WALK_SPEED)
