@@ -178,3 +178,10 @@ func add_friend(friend_name: String) -> bool:
 func remove_friend(friend_name: String) -> void:
 	friends.erase(friend_name)
 	save_profile()
+
+func purchase_ammo(price: int = 200) -> bool:
+	if credits < price:
+		return false
+	credits -= price
+	save_profile()
+	return true

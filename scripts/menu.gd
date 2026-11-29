@@ -313,6 +313,13 @@ func _show_equipment() -> void:
 			message = "Броня и шлем куплены"
 		_show_equipment()
 	,armor_owned and helmet_owned)
+	_add_button(column,"ПАТРОНЫ +60 — 200 КР.",func():
+		if is_instance_valid(manager) and is_instance_valid(manager.player) and ProfileData.purchase_ammo(200):
+			manager.player.reserve = mini(240,manager.player.reserve+60)
+			manager.player._save_ammo()
+			message = "Боеприпасы куплены"
+		_show_equipment()
+	)
 	_add_button(column,"ДОПОЛНИТЕЛЬНАЯ ГРАНАТА — 300 КР.",func():
 		if ProfileData.purchase_equipment("grenade",300):
 			if is_instance_valid(manager) and is_instance_valid(manager.player):
