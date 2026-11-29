@@ -59,13 +59,13 @@ func _process(delta: float) -> void:
 func _now() -> float:
 	return float(Time.get_ticks_msec()) / 1000.0
 
-func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String) -> void:
+func _create_room_for(peer_id: int, room_name: String, nickname: String, mode: String, rating: int) -> void:
 	var room_id := "GB-%04d" % next_room_number
 	next_room_number += 1
 	rooms[room_id] = {"id":room_id,"name":room_name,"mode":mode,"players":[],"started":false,"scores":{"blue":0,"red":0},"started_at":0.0,"created":_now()}
-	_join_room(peer_id,room_id,nickname)
+	_join_room(peer_id,room_id,nickname,rating)
 
-func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
+func _join_room(peer_id: int, room_id: String, nickname: String, rating: int) -> void:
 	if not rooms.has(room_id):
 		rpc_id(peer_id,"client_server_message","Комната не найдена")
 		return
@@ -85,6 +85,7 @@ func _join_room(peer_id: int, room_id: String, nickname: String) -> void:
 		"health":100,
 		"kills":0,
 		"deaths":0,
+		"rating":rating,
 		"team":team,
 		"last_state":_now(),
 		"last_shot":0.0
@@ -159,7 +160,8 @@ func _broadcast_world_states() -> void:
 					"pitch":p.pitch,
 					"health":p.health,
 					"kills":p.kills,
-					"deaths":p.deaths
+					"deaths":p.deaths,
+					"rating":p.rating
 				})
 		for peer_id in room.players:
 			rpc_id(peer_id,"client_world_state",snapshot)
@@ -182,7 +184,7 @@ func _finish_match(room_id: String, winner: String) -> void:
 @rpc("any_peer","call_remote","reliable")
 func server_create_room(room_name: String, nickname: String, mode: String) -> void:
 	var peer_id := multiplayer.get_remote_sender_id()
-	_create_room_for(peer_id,room_name.substr(0,28),nickname,mode)
+	_create_room_for(peer_id,room_name.substr(0,28),nickname,mode,rating)
 
 @rpc("any_peer","call_remote","reliable")
 func server_join_room(room_id: String, nickname: String) -> void:
@@ -196,7 +198,7 @@ func server_quick_match(nickname: String, mode: String) -> void:
 		if str(room.mode) == mode and room.players.size() < _room_capacity(room) and not room.started:
 			_join_room(peer_id,room_id,nickname)
 			return
-	_create_room_for(peer_id,"Quick Match",nickname,mode)
+	_create_room_for(peer_id,"Quick Match",nickname,mode,rating)
 
 @rpc("any_peer","call_remote","reliable")
 func server_leave_room() -> void:
