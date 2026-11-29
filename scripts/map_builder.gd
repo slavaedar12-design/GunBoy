@@ -10,7 +10,9 @@ const PALETTES := [
 	{"name":"Inferno Streets","ground":Color(0.24,0.15,0.13),"wall":Color(0.48,0.25,0.20),"cover":Color(0.30,0.22,0.20),"accent":Color(0.95,0.29,0.08)},
 	{"name":"Industrial","ground":Color(0.16,0.19,0.20),"wall":Color(0.31,0.36,0.37),"cover":Color(0.22,0.27,0.29),"accent":Color(0.92,0.52,0.12)},
 	{"name":"Winter Base","ground":Color(0.68,0.76,0.82),"wall":Color(0.40,0.51,0.60),"cover":Color(0.28,0.39,0.48),"accent":Color(0.72,0.88,0.96)},
-	{"name":"Urban Strike","ground":Color(0.19,0.22,0.27),"wall":Color(0.35,0.40,0.48),"cover":Color(0.25,0.30,0.37),"accent":Color(0.27,0.66,0.88)}
+	{"name":"Urban Strike","ground":Color(0.19,0.22,0.27),"wall":Color(0.35,0.40,0.48),"cover":Color(0.25,0.30,0.37),"accent":Color(0.27,0.66,0.88)},
+	{"name":"Vertical City","ground":Color(0.18,0.20,0.23),"wall":Color(0.39,0.43,0.48),"cover":Color(0.27,0.31,0.35),"accent":Color(0.72,0.78,0.84)},
+	{"name":"Neon Port","ground":Color(0.045,0.055,0.10),"wall":Color(0.10,0.13,0.22),"cover":Color(0.13,0.16,0.25),"accent":Color(0.12,0.88,1.0)}
 ]
 
 func _ready() -> void:
