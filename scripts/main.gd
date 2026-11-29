@@ -5,7 +5,7 @@ const PICKUP_SCRIPT = preload("res://scripts/pickup.gd")
 const MENU_SCRIPT = preload("res://scripts/menu.gd")
 const MOBILE_SCRIPT = preload("res://scripts/mobile_controls.gd")
 const REMOTE_SCRIPT = preload("res://scripts/remote_avatar.gd")
-const MAP_SCENES = [preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/inferno.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/winter.tscn"), preload("res://scenes/maps/urban.tscn")]
+const MAP_SCENES = [preload("res://scenes/maps/desert.tscn"), preload("res://scenes/maps/city.tscn"), preload("res://scenes/maps/inferno.tscn"), preload("res://scenes/maps/factory.tscn"), preload("res://scenes/maps/winter.tscn"), preload("res://scenes/maps/urban.tscn"), preload("res://scenes/maps/vertical.tscn"), preload("res://scenes/maps/neon.tscn")]
 var player: CharacterBody3D
 var score := 0
 var kills := 0
@@ -64,7 +64,13 @@ func _process(delta: float) -> void:
 		match_time = maxf(0.0, match_time - delta)
 		if match_time <= 0.0:
 			round_over = true
-			status_label.text = "ВРЕМЯ ВЫШЛО — F5: новый раунд"
+			var won := false
+			if game_mode in ["Командный бой","Дуэль 1 на 1"]:
+				won = int(team_scores["blue"]) > int(team_scores["red"])
+			elif game_mode == "Защита бомбы":
+				won = true
+			ProfileData.finish_match(won,game_mode,kills)
+			status_label.text = "ВРЕМЯ ВЫШЛО — %s — F5: новый раунд" % ("ПОБЕДА" if won else "ПОРАЖЕНИЕ")
 	pickup_timer -= delta
 	if pickup_timer <= 0.0:
 		pickup_timer = 18.0
@@ -164,7 +170,7 @@ func _spawn_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 1, 16)
+	player.position = get_player_spawn_position("blue")
 	add_child(player)
 
 func _spawn_bots() -> void:
@@ -184,8 +190,21 @@ func _spawn_bot(index: int) -> void:
 	else:
 		bot.set("team","red")
 	var spawn_z := -17.0 if str(bot.get("team")) == "red" else 13.0
-	bot.position = Vector3(randf_range(-17,17),1,spawn_z + randf_range(-2,2))
+	bot.position = get_player_spawn_position(str(bot.get("team")))
 	add_child(bot)
+
+func get_player_spawn_position(team_name: String = "blue") -> Vector3:
+	var candidates: Array[Node3D] = []
+	for marker in get_tree().get_nodes_in_group("spawn_points"):
+		if not (marker is Node3D):
+			continue
+		var point: Node3D = marker
+		if (team_name == "blue" and point.global_position.z > 0.0) or (team_name == "red" and point.global_position.z < 0.0):
+			candidates.append(point)
+	if candidates.is_empty():
+		return Vector3(0,1,16 if team_name == "blue" else -16)
+	var chosen: Node3D = candidates[randi() % candidates.size()]
+	return chosen.global_position + Vector3(randf_range(-1.0,1.0),0.95,randf_range(-1.0,1.0))
 
 func _spawn_pickups() -> void:
 	for i in range(6):
@@ -215,16 +234,16 @@ func register_kill() -> void:
 func register_bot_kill(attacker_team: String, victim_team: String, attacker_is_player: bool = false) -> void:
 	if attacker_team == victim_team:
 		return
-	if game_mode == "Командный бой":
+	if game_mode in ["Командный бой","Дуэль 1 на 1"]:
 		team_scores[attacker_team] += 1
 		if attacker_is_player:
 			kills += 1
-			ProfileData.add_kill()
+			ProfileData.add_kill(true)
 			score += 100
 		_check_team_score()
 	elif attacker_is_player and attacker_team == "blue" and victim_team == "red":
 		kills += 1
-		ProfileData.add_kill()
+		ProfileData.add_kill(true)
 		score += 100
 		if game_mode == "Бой насмерть" and kills >= 20:
 			round_over = true
@@ -232,11 +251,13 @@ func register_bot_kill(attacker_team: String, victim_team: String, attacker_is_p
 			status_label.text = "ПОБЕДА! 20 ФРАГОВ — F5: новый раунд"
 
 func _check_team_score() -> void:
-	if int(team_scores["blue"]) >= 30 or int(team_scores["red"]) >= 30:
+	var score_limit := 10 if game_mode == "Дуэль 1 на 1" else 30
+	if int(team_scores["blue"]) >= score_limit or int(team_scores["red"]) >= score_limit:
 		round_over = true
-		var winner := "СИНЯЯ" if int(team_scores["blue"]) > int(team_scores["red"]) else "КРАСНАЯ"
-		ProfileData.finish_match(winner == "СИНЯЯ",game_mode,kills)
-		status_label.text = "ПОБЕДА КОМАНДЫ: %s — F5: новый матч" % winner
+		var blue_won := int(team_scores["blue"]) > int(team_scores["red"])
+		var winner := "СИНЯЯ" if blue_won else "КРАСНАЯ"
+		ProfileData.finish_match(blue_won,game_mode,kills)
+		status_label.text = "ПОБЕДА: %s — F5: новый матч" % winner
 
 func get_nearest_bomb_site(from: Vector3) -> Vector3:
 	var site_a := Vector3(-13,0,-12)
@@ -291,10 +312,7 @@ func register_player_death() -> void:
 		_check_team_score()
 	elif game_mode == "Дуэль 1 на 1":
 		team_scores["red"] += 1
-		if int(team_scores["red"]) >= 10:
-			round_over = true
-			ProfileData.finish_match(false,game_mode,kills)
-			status_label.text = "ПОРАЖЕНИЕ В ДУЭЛИ — F5: новый матч"
+		_check_team_score()
 	if ["Тренировка","Свободная тренировка","Тренировка стрельбы"].has(game_mode):
 		status_label.text = "ВОЗРОЖДЕНИЕ ЧЕРЕЗ 1.5 СЕКУНДЫ"
 		await get_tree().create_timer(1.5).timeout
