@@ -18,6 +18,7 @@ var equipped_skins := {"pistol_glock":"default","knife_default":"default"}
 var equipment := {"armor":false,"helmet":false,"grenades":1}
 var settings := {"quality":"Performance","sensitivity":1.0,"language":"ru","volume":0.8}
 var match_history: Array = []
+var friends: Array = []
 
 func _ready() -> void:
 	load_profile()
@@ -44,6 +45,7 @@ func load_profile() -> void:
 	equipment = cfg.get_value("inventory","equipment",equipment)
 	settings = cfg.get_value("settings","values",settings)
 	match_history = cfg.get_value("history","matches",match_history)
+	friends = cfg.get_value("social","friends",friends)
 
 func save_profile() -> void:
 	var cfg := ConfigFile.new()
@@ -64,6 +66,7 @@ func save_profile() -> void:
 	cfg.set_value("inventory","equipment",equipment)
 	cfg.set_value("settings","values",settings)
 	cfg.set_value("history","matches",match_history)
+	cfg.set_value("social","friends",friends)
 	cfg.save(SAVE_PATH)
 
 func add_kill(is_player: bool = false) -> void:
@@ -163,3 +166,15 @@ func purchase_equipment(item_id: String, price: int) -> bool:
 	credits -= price
 	save_profile()
 	return true
+
+func add_friend(friend_name: String) -> bool:
+	var clean_name := friend_name.strip_edges()
+	if clean_name.is_empty() or clean_name == nickname or friends.has(clean_name):
+		return false
+	friends.append(clean_name)
+	save_profile()
+	return true
+
+func remove_friend(friend_name: String) -> void:
+	friends.erase(friend_name)
+	save_profile()
